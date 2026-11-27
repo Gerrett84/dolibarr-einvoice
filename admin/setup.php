@@ -39,7 +39,10 @@ if (!$user->admin) {
 $langs->loadLangs(array("admin", "einvoice@einvoice"));
 
 $action = GETPOST('action', 'aZ09');
-$tab = GETPOST('tab', 'aZ09') === 'processing' ? 'processing' : 'connection';
+$tab = GETPOST('tab', 'aZ09');
+if (!in_array($tab, array('connection', 'processing', 'outgoing'), true)) {
+	$tab = 'connection';
+}
 
 $connTypes = array(
 	'' => $langs->trans('EInvoiceConnNone'),
@@ -131,6 +134,35 @@ if ($action === 'save_processing') {
 	exit;
 }
 
+$outDefaults = array(
+	'none' => $langs->trans('EInvoiceOutFmtNone'),
+	'xrechnung' => $langs->trans('EInvoiceOutFmtXRechnung'),
+);
+$zeroCats = array(
+	'' => $langs->trans('EInvoiceOutZeroNone'),
+	'AE' => $langs->trans('EInvoiceOutZeroAE'),
+	'E' => $langs->trans('EInvoiceOutZeroE'),
+	'Z' => $langs->trans('EInvoiceOutZeroZ'),
+	'K' => $langs->trans('EInvoiceOutZeroK'),
+	'G' => $langs->trans('EInvoiceOutZeroG'),
+	'O' => $langs->trans('EInvoiceOutZeroO'),
+);
+if ($action === 'save_outgoing') {
+	$v = GETPOST('EINVOICE_OUT_DEFAULT', 'aZ09');
+	dolibarr_set_const($db, 'EINVOICE_OUT_DEFAULT', isset($outDefaults[$v]) ? $v : 'none', 'chaine', 0, '', $conf->entity);
+	$v = GETPOST('EINVOICE_OUT_ZERO_VAT', 'aZ09');
+	dolibarr_set_const($db, 'EINVOICE_OUT_ZERO_VAT', isset($zeroCats[$v]) ? $v : '', 'chaine', 0, '', $conf->entity);
+	$mail = trim(GETPOST('EINVOICE_OUT_EMAIL', 'alphanohtml'));
+	if ($mail !== '' && !isValidEmail($mail)) {
+		setEventMessages($langs->trans('ErrorBadEMail', $mail), null, 'errors');
+	} else {
+		dolibarr_set_const($db, 'EINVOICE_OUT_EMAIL', $mail, 'chaine', 0, '', $conf->entity);
+		setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+	}
+	header('Location: '.$_SERVER['PHP_SELF'].'?tab=outgoing');
+	exit;
+}
+
 $testResult = null;
 if ($action === 'test') {
 	$conn = EInvoiceConnector::fromConfig();
@@ -161,6 +193,7 @@ print load_fiche_titre($langs->trans('EInvoiceSetup'), $linkback, 'title_setup')
 $head = array();
 $head[0] = array($_SERVER['PHP_SELF'].'?tab=connection', $langs->trans('EInvoiceTabConnection'), 'connection');
 $head[1] = array($_SERVER['PHP_SELF'].'?tab=processing', $langs->trans('EInvoiceTabProcessing'), 'processing');
+$head[2] = array($_SERVER['PHP_SELF'].'?tab=outgoing', $langs->trans('EInvoiceTabOutgoing'), 'outgoing');
 print dol_get_fiche_head($head, $tab, '', -1, 'fa-file-invoice');
 
 $type = getDolGlobalString('EINVOICE_CONN_TYPE');
@@ -235,6 +268,31 @@ if ($tab === 'connection') {
 	}
 
 	print '<br><br>'.info_admin($langs->trans('EInvoiceM365Help'), 0, 0, '1', '');
+} elseif ($tab === 'outgoing') {
+	print '<span class="opacitymedium">'.$langs->trans('EInvoiceOutHelp').'</span><br><br>';
+	print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'">';
+	print '<input type="hidden" name="token" value="'.newToken().'">';
+	print '<input type="hidden" name="action" value="save_outgoing">';
+	print '<input type="hidden" name="tab" value="outgoing">';
+	print '<table class="noborder centpercent">';
+	print '<tr class="liste_titre"><td>'.$langs->trans('Parameter').'</td><td>'.$langs->trans('Value').'</td></tr>';
+	print '<tr class="oddeven"><td class="titlefieldcreate">'.$langs->trans('EInvoiceOutDefault').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutDefaultHelp').'</span></td><td>';
+	print $form->selectarray('EINVOICE_OUT_DEFAULT', $outDefaults, getDolGlobalString('EINVOICE_OUT_DEFAULT', 'none'), 0, 0, 0, '', 0, 0, 0, '', 'minwidth200');
+	print '</td></tr>';
+	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutZeroVat').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutZeroVatHelp').'</span></td><td>';
+	if (isset($mysoc->tva_assuj) && (string) $mysoc->tva_assuj === '0') {
+		print $langs->trans('EInvoiceOutZeroSmallBusiness');
+	} else {
+		print $form->selectarray('EINVOICE_OUT_ZERO_VAT', $zeroCats, getDolGlobalString('EINVOICE_OUT_ZERO_VAT'), 0, 0, 0, '', 0, 0, 0, '', 'minwidth300');
+	}
+	print '</td></tr>';
+	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutEmail').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutEmailHelp').'</span></td><td>';
+	print '<input type="email" class="minwidth300" name="EINVOICE_OUT_EMAIL" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_OUT_EMAIL')).'" placeholder="'.dol_escape_htmltag((string) $mysoc->email).'">';
+	print '</td></tr>';
+	print '</table>';
+	print '<div class="center margintoponly"><input type="submit" class="button button-save" value="'.$langs->trans('Save').'"></div>';
+	print '</form>';
+	print '<br>'.info_admin($langs->trans('EInvoiceOutFieldsHint'));
 } else {
 	print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'">';
 	print '<input type="hidden" name="token" value="'.newToken().'">';

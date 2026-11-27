@@ -37,7 +37,7 @@ class modEInvoice extends DolibarrModules
 		$this->module_position = '91';
 		$this->name = strtolower(preg_replace('/^mod/i', '', get_class($this)));
 
-		$this->description = "Receive e-invoices (XRechnung, ZUGFeRD/Factur-X) from a mailbox";
+		$this->description = "Receive e-invoices (XRechnung, ZUGFeRD/Factur-X) from a mailbox and send XRechnung";
 		$this->descriptionlong = 'Module500220DescLong';
 
 		$this->version = '0.3.0';
@@ -48,7 +48,10 @@ class modEInvoice extends DolibarrModules
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-file-invoice';
 
-		$this->module_parts = array();
+		$this->module_parts = array(
+			'triggers' => 1,
+			'hooks' => array('data' => array('invoicecard', 'formmail', 'pdfgeneration'), 'entity' => '0'),
+		);
 		$this->dirs = array('/einvoice/temp', '/einvoice/inbox');
 
 		$this->depends = array();
@@ -148,6 +151,8 @@ class modEInvoice extends DolibarrModules
 			return -1;
 		}
 
+		$this->addExtraFields();
+
 		$sql = array();
 		$res = $this->_init($sql, $options);
 
@@ -161,6 +166,25 @@ class modEInvoice extends DolibarrModules
 			EInvoiceFetcher::setCronJob($this->db, getDolGlobalInt('EINVOICE_AUTO') === 1, getDolGlobalInt('EINVOICE_AUTO_MINUTES', 15));
 		}
 		return $res;
+	}
+
+	/**
+	 * Extra fields on customers for the outgoing e-invoice (kept when the module is disabled).
+	 *
+	 * @return void
+	 */
+	private function addExtraFields()
+	{
+		require_once DOL_DOCUMENT_ROOT.'/core/class/extrafields.class.php';
+		$ef = new ExtraFields($this->db);
+		$enabled = 'isModEnabled("einvoice")';
+		$ef->addExtraField('einvoice_format', 'EInvoiceOutFieldFormat', 'select', 900, '', 'societe', 0, 0, '',
+			array('options' => array('xrechnung' => 'EInvoiceOutFmtXRechnung', 'none' => 'EInvoiceOutFmtNone')),
+			1, '', '1', 'EInvoiceOutFieldFormatHelp', '', '0', 'einvoice@einvoice', $enabled);
+		$ef->addExtraField('einvoice_leitweg', 'EInvoiceOutFieldLeitweg', 'varchar', 901, '46', 'societe', 0, 0, '', '',
+			1, '', '1', 'EInvoiceOutFieldLeitwegHelp', '', '0', 'einvoice@einvoice', $enabled);
+		$ef->addExtraField('einvoice_email', 'EInvoiceOutFieldEmail', 'email', 902, '128', 'societe', 0, 0, '', '',
+			1, '', '1', 'EInvoiceOutFieldEmailHelp', '', '0', 'einvoice@einvoice', $enabled);
 	}
 
 	/**

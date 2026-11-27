@@ -14,6 +14,7 @@
 - [So läuft es ab](#so-läuft-es-ab)
 - [Funktionen](#funktionen)
 - [Unterstützte Rechnungsarten](#unterstützte-rechnungsarten)
+- [Ausgang: XRechnung erzeugen](#ausgang-xrechnung-erzeugen)
 - [Installation](#installation)
 - [Einstellungen](#einstellungen)
 - [Microsoft 365 einrichten](#microsoft-365-einrichten)
@@ -112,6 +113,24 @@ Geprüft gegen die [KoSIT-XRechnung-Testsuite](https://github.com/itplr-kosit/xr
 
 Noch nicht automatisch übernommen werden Rechnungen in **Fremdwährung** (Hinweis in der Ansicht).
 
+## Ausgang: XRechnung erzeugen
+
+> In Arbeit (noch nicht released). Anzahlungs-/Schlussrechnungen und ZUGFeRD folgen.
+
+- Aus einer **freigegebenen Kundenrechnung** entsteht eine **XRechnung 3.0 (CII)** als `<Rechnungsnummer>-xrechnung.xml` neben dem PDF.
+- **Automatisch**, wenn beim Kunden *E-Rechnung = XRechnung* gewählt ist (oder als Standard in den Einstellungen): bei jedem Erzeugen des PDFs, also auch direkt bei der Freigabe. Von Hand über den Knopf **XRechnung erzeugen** auf der Rechnung.
+- Beim **Versand per E-Mail** wird die XML automatisch zusätzlich zum PDF angehängt.
+- Wird die Rechnung wieder auf Entwurf gesetzt, wird die XML entfernt.
+- Unterstützt: Rechnung (380), Korrekturrechnung (384), Gutschrift (381), Positionsrabatte, Einheiten, MwSt. 19 %/7 %, **Reverse-Charge § 13b** (AE), **Kleinunternehmer § 19** (E), Lieferadresse (Objektadresse), Leistungsdatum aus dem verknüpften Serviceauftrag.
+- **Öffentliche Auftraggeber:** Leitweg-ID beim Kunden eintragen – sie wird Käuferreferenz und elektronische Adresse (Schema 0204). Die XML dann im Portal des Auftraggebers hochladen.
+- Vor dem Erzeugen wird geprüft, was die XRechnung verlangt (Pflichtangaben von Firma und Kunde, IBAN, Zahlungsbedingung, Steuergrund bei 0 %); fehlt etwas, erscheint eine klare Meldung statt einer ungültigen Datei.
+
+**Kundenfelder** (Reiter des Kunden): *E-Rechnung* (leer = Standard, XRechnung, keine), *Leitweg-ID*, *E-Mail für E-Rechnungen*.
+
+**Einstellungen → Reiter „Ausgang (XRechnung)“:** Standard für Kunden ohne Angabe, Steuergrund für 0-%-Positionen (z. B. § 13b), eigene E-Rechnungs-Adresse.
+
+Getestet mit dem offiziellen **KoSIT-Validator** (XRechnung 3.0.2) – siehe [Tests](#tests).
+
 ## Installation
 1. ZIP aus den [Releases](https://github.com/Gerrett84/dolibarr-einvoice/releases) über *Einstellungen → Module → Externes Modul hochladen* installieren (oder den Ordner nach `htdocs/custom/einvoice` kopieren)
 2. Modul **E-Rechnung** aktivieren
@@ -203,10 +222,15 @@ php tests/run_tests.php                       # Parser, Details, Prüfungen, Anh
 php tests/fake_imap_server.php 10143 /tmp/imap.log & sleep 1
 php tests/run_imap_test.php 10143 /tmp/imap.log  # IMAP-Client gegen Test-Server
 php tests/run_corpus.php <Ordner>             # z. B. Klone der KoSIT-Testsuite und des ZUGFeRD-Korpus
+php tests/run_out_tests.php <Ausgabeordner>   # erzeugt Beispiel-XRechnungen (Standard, § 13b, § 19, Gutschrift, Korrektur, Leitweg-ID, Rundung)
+java -jar validator-standalone.jar -s scenarios.xml -r <xrechnung-konfiguration> -o <bericht> <Ausgabeordner>/*.xml
 ```
 Die Tests brauchen kein Dolibarr. Der Ordner `tests/` ist nicht im Release-ZIP enthalten.
 
 ## Changelog
+
+### in Arbeit
+- **Ausgang:** XRechnung 3.0 (CII) aus Kundenrechnungen, automatisch beim PDF, Anhang beim Mailversand, Kundenfelder E-Rechnung/Leitweg-ID/E-Mail, Einstellungsreiter *Ausgang*
 
 ### v0.3.0
 - **Prüfhinweise** in der Detailansicht: Empfänger, Profil, Pflichtangaben, USt-ID-Format, IBAN-Prüfziffer, geänderte Bankverbindung gegenüber dem Lieferanten, Rechenfehler
