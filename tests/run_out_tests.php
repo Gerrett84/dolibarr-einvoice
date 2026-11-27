@@ -187,6 +187,28 @@ $c['totals']['grand_total'] = round($c['totals']['line_total'] + $lineVat, 2);
 $c['totals']['due'] = $c['totals']['grand_total'];
 $cases['07-rundung'] = $c;
 
+// 8. Down payment invoice (326, BR-DE-17 has no 386), no date of supply yet
+$d = $base;
+$d['type_code'] = '326';
+$d['number'] = 'IN2611-0047';
+$d['delivery_date'] = '';
+$d['ship_to'] = null;
+$d['notes'] = array(array('text' => 'Anzahlungsrechnung'));
+$d['lines'] = array(array('id' => '1', 'name' => 'Anzahlung 30 % auf Angebot PR2611-0003', 'qty' => 1, 'unit' => 'C62',
+	'net_price' => 900.0, 'line_total' => 900.0, 'vat_category' => 'S', 'vat_rate' => 19));
+$cases['08-anzahlung'] = finish($d);
+
+// 9. Final invoice: deducted down payment as negative line with its VAT, referenced in BG-3
+$d = $base;
+$d['number'] = 'IN2612-0003';
+$d['preceding'] = array(array('number' => 'IN2611-0047', 'date' => '2026-11-27'));
+$d['lines'] = $lines;
+$d['lines'][] = array('id' => '4', 'name' => 'Montage Drehtüranlage', 'qty' => 1, 'unit' => 'C62',
+	'net_price' => 3000.0, 'line_total' => 3000.0, 'vat_category' => 'S', 'vat_rate' => 19);
+$d['lines'][] = array('id' => '5', 'name' => 'Abzüglich Anzahlung IN2611-0047 vom 27.11.2026', 'qty' => -1, 'unit' => 'C62',
+	'net_price' => 900.0, 'line_total' => -900.0, 'vat_category' => 'S', 'vat_rate' => 19);
+$cases['09-schlussrechnung'] = finish($d);
+
 $b = new EInvoiceXmlBuilder();
 foreach ($cases as $name => $d) {
 	$xml = $b->build($d);

@@ -163,9 +163,13 @@ class EInvoiceExport
 				$type = '381';
 				$sign = -1;
 				break;
+			case 3:
+				// Down payment: XRechnung (BR-DE-17) has no 386, so partial invoice plus a note
+				$type = '326';
+				break;
 			default:
 				$type = '';
-				$err[] = einvoice_t('EInvoiceOutErrType', 'This invoice type is not supported yet (deposit or situation invoice).');
+				$err[] = einvoice_t('EInvoiceOutErrType', 'This invoice type is not supported yet (situation invoice).');
 		}
 		if (in_array($type, array('381', '384')) && $f->fk_facture_source > 0) {
 			$src = new Facture($db);
@@ -261,6 +265,12 @@ class EInvoiceExport
 				$map = array('DEPOSIT' => 'Deposit', 'CREDIT_NOTE' => 'CreditNote', 'EXCESS RECEIVED' => 'ExcessReceived', 'EXCESS PAID' => 'ExcessPaid');
 				$name = $langs->transnoentitiesnoconv($map[$m[1]]);
 				$text = '';
+				// Deducted down payment or credit note: name it and reference it (BG-3)
+				$src = self::discountSource($db, $l);
+				if ($src) {
+					$name = einvoice_t($m[1] === 'DEPOSIT' ? 'EInvoiceOutDeducted' : 'EInvoiceOutDeductedCredit', 'Less down payment %s of %s', $src['number'], $src['shown']);
+					$preceding[$src['number']] = array('number' => $src['number'], 'date' => $src['date']);
+				}
 			}
 			if ($name === '') {
 				$first = trim(strtok($text, "\n"));
@@ -356,6 +366,10 @@ class EInvoiceExport
 			} else {
 				$period = array('start' => $from, 'end' => $to);
 			}
+		} elseif (!empty($f->date_pointoftax)) {
+			$delivery = dol_print_date($f->date_pointoftax, '%Y-%m-%d');
+		} elseif ($type === '326') {
+			// Down payment before the work: no date of supply yet
 		} else {
 			$delivery = dol_print_date($f->date, '%Y-%m-%d');
 			$warn[] = einvoice_t('EInvoiceOutWarnDelivery', 'No service order linked: the invoice date is used as date of supply.');
@@ -398,6 +412,9 @@ class EInvoiceExport
 		}
 
 		$notes = array();
+		if ($type === '326') {
+			$notes[] = array('text' => einvoice_t('EInvoiceOutNoteDeposit', 'Down payment invoice'));
+		}
 		$public = self::plain((string) $f->note_public);
 		if ($public !== '') {
 			$notes[] = array('text' => $public);
@@ -413,7 +430,7 @@ class EInvoiceExport
 			'notes' => $notes,
 			'buyer_reference' => $buyerRef,
 			'order_reference' => (string) $f->ref_client,
-			'preceding' => $preceding,
+			'preceding' => array_values($preceding),
 			'delivery_date' => $delivery,
 			'period' => $period,
 			'seller' => $seller,
@@ -427,6 +444,30 @@ class EInvoiceExport
 				'grand_total' => $gross, 'prepaid' => 0, 'due' => $gross),
 		);
 		return array('data' => $data, 'errors' => array_values(array_unique($err)), 'warnings' => $warn);
+	}
+
+	/**
+	 * Invoice a discount line comes from (deducted down payment or credit note).
+	 *
+	 * @param DoliDB       $db Database
+	 * @param FactureLigne $l  Line
+	 * @return array|null number, date (ISO) and shown (local format)
+	 */
+	private static function discountSource($db, $l)
+	{
+		if (empty($l->fk_remise_except)) {
+			return null;
+		}
+		require_once DOL_DOCUMENT_ROOT.'/core/class/discount.class.php';
+		$d = new DiscountAbsolute($db);
+		if ($d->fetch((int) $l->fk_remise_except) <= 0 || empty($d->fk_facture_source)) {
+			return null;
+		}
+		$src = new Facture($db);
+		if ($src->fetch((int) $d->fk_facture_source) <= 0) {
+			return null;
+		}
+		return array('number' => (string) $src->ref, 'date' => dol_print_date($src->date, '%Y-%m-%d'), 'shown' => dol_print_date($src->date, 'day'));
 	}
 
 	/**

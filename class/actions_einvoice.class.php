@@ -82,7 +82,7 @@ class ActionsEInvoice
 		if (!$this->inContext($parameters, 'invoicecard') || !is_object($object) || $object->element !== 'facture') {
 			return 0;
 		}
-		if ((int) $object->status < 1 || !in_array((int) $object->type, array(0, 1, 2), true) || !$user->hasRight('facture', 'creer')) {
+		if ((int) $object->status < 1 || !in_array((int) $object->type, array(0, 1, 2, 3), true) || !$user->hasRight('facture', 'creer')) {
 			return 0;
 		}
 		dol_include_once('/einvoice/class/einvoiceexport.class.php');
@@ -139,7 +139,7 @@ class ActionsEInvoice
 	{
 		$object = $parameters['object'] ?? null;
 		if (!is_object($object) || $object->element !== 'facture' || (int) $object->status < 1
-			|| !in_array((int) $object->type, array(0, 1, 2), true)) {
+			|| !in_array((int) $object->type, array(0, 1, 2, 3), true)) {
 			return 0;
 		}
 		global $langs;
