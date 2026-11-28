@@ -225,6 +225,47 @@ class ActionsEInvoice
 	}
 
 	/**
+	 * Print the exemption reason (e.g. § 13b UStG) below the totals of invoices, proposals and
+	 * orders that have 0 % lines with a reason, so PDF and e-invoice say the same.
+	 *
+	 * @param array       $parameters Hook parameters (pdf, object, outputlangs, index, posy)
+	 * @param object      $pdfmodel   PDF model
+	 * @param string      $action     Action
+	 * @param HookManager $hookmanager Hook manager
+	 * @return int
+	 */
+	public function afterPDFTotalTable($parameters, &$pdfmodel, &$action, $hookmanager)
+	{
+		$doc = $parameters['object'] ?? null;
+		$pdf = $parameters['pdf'] ?? null;
+		if (!is_object($doc) || !is_object($pdf) || !in_array($doc->element ?? '', array('facture', 'propal', 'commande'), true)
+			|| !array_key_exists('index', $parameters)) {
+			return 0;
+		}
+		dol_include_once('/einvoice/class/einvoiceexport.class.php');
+		$reasons = EInvoiceExport::pdfReasons($doc);
+		if (!$reasons) {
+			return 0;
+		}
+		$hl = 4;
+		$top = (float) ($parameters['posy'] ?? 0);
+		$x = ($pdfmodel->page_largeur ?? 210) < 210 ? 105 : 120;
+		$w = ($pdfmodel->page_largeur ?? 210) - ($pdfmodel->marge_droite ?? 10) - $x;
+		$y = max((float) $pdf->GetY(), $top + $hl * ($parameters['index'] + 1)) + 2;
+		$size = (int) (function_exists('pdf_getPDFFontSize') ? pdf_getPDFFontSize($parameters['outputlangs'] ?? null) : 10) - 2;
+		$pdf->SetFont('', '', $size);
+		$pdf->SetTextColor(0, 0, 0);
+		$pdf->SetXY($x, $y);
+		// keep "§ 13b" together
+		$text = preg_replace('/§ (?=\d)/u', "§\u{00A0}", implode("\n", $reasons));
+		$pdf->MultiCell($w, 3, $text, 0, 'L', false);
+		// Row index of the total table, so following parts (payments) start below the note
+		$parameters['index'] = (int) ceil(($pdf->GetY() - $top) / $hl) - 1;
+		$pdf->SetFont('', '', $size + 1);
+		return 0;
+	}
+
+	/**
 	 * Show errors and warnings of a generation.
 	 *
 	 * @param array  $res Result of EInvoiceExport::generate()

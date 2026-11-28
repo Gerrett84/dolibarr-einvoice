@@ -640,6 +640,37 @@ class EInvoiceExport
 	}
 
 	/**
+	 * Exemption reasons to print on the PDF of an invoice, proposal or order: one text per
+	 * 0 % category used by its lines (e.g. § 13b). Same texts as in the e-invoice.
+	 * Nothing for small businesses (§ 19 is in the free text) and when switched off.
+	 *
+	 * @param object $doc Invoice, proposal or order with lines
+	 * @return string[]
+	 */
+	public static function pdfReasons($doc)
+	{
+		global $mysoc;
+		if (!getDolGlobalInt('EINVOICE_OUT_PDF_REASON', 1) || empty($doc->lines) || !is_array($doc->lines)
+			|| (is_object($mysoc) && isset($mysoc->tva_assuj) && (string) $mysoc->tva_assuj === '0')) {
+			return array();
+		}
+		$default = getDolGlobalString('EINVOICE_OUT_ZERO_VAT');
+		$out = array();
+		foreach ($doc->lines as $l) {
+			if ((int) $l->product_type === 9 || (int) $l->special_code === 3 || (float) $l->tva_tx != 0
+				|| preg_match('/^\((DEPOSIT|CREDIT_NOTE|EXCESS RECEIVED|EXCESS PAID)\)/', (string) $l->desc)) {
+				continue;
+			}
+			$cat = self::zeroCategory((string) ($l->vat_src_code ?? ''), $default);
+			$r = $cat !== '' ? self::exemption($cat) : null;
+			if ($r && $r[0] !== '') {
+				$out[$cat] = $r[0];
+			}
+		}
+		return array_values($out);
+	}
+
+	/**
 	 * Built-in exemption reason text and code for a VAT category.
 	 *
 	 * @param string $category Category

@@ -157,6 +157,7 @@ if ($action === 'save_outgoing') {
 	foreach (array('AE', 'E', 'K', 'G', 'O') as $c) {
 		dolibarr_set_const($db, 'EINVOICE_OUT_REASON_'.$c, trim(GETPOST('EINVOICE_OUT_REASON_'.$c, 'alphanohtml')), 'chaine', 0, '', $conf->entity);
 	}
+	dolibarr_set_const($db, 'EINVOICE_OUT_PDF_REASON', GETPOST('EINVOICE_OUT_PDF_REASON', 'int') ? '1' : '0', 'chaine', 0, '', $conf->entity);
 	$mail = trim(GETPOST('EINVOICE_OUT_EMAIL', 'alphanohtml'));
 	if ($mail !== '' && !isValidEmail($mail)) {
 		setEventMessages($langs->trans('ErrorBadEMail', $mail), null, 'errors');
@@ -300,6 +301,7 @@ if ($tab === 'connection') {
 		print '</td></tr>';
 	}
 	print '</table>';
+	print '<label class="margintoponly inline-block"><input type="checkbox" name="EINVOICE_OUT_PDF_REASON" value="1"'.(getDolGlobalInt('EINVOICE_OUT_PDF_REASON', 1) ? ' checked' : '').'> '.$langs->trans('EInvoiceOutPdfReason').'</label>';
 	print '</td></tr>';
 	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutEmail').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutEmailHelp').'</span></td><td>';
 	print '<input type="email" class="minwidth300" name="EINVOICE_OUT_EMAIL" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_OUT_EMAIL')).'" placeholder="'.dol_escape_htmltag((string) $mysoc->email).'">';

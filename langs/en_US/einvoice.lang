@@ -250,6 +250,7 @@ EInvoiceOutZeroVat = VAT reason for lines with 0 % VAT
 EInvoiceOutZeroVatHelp = An e-invoice needs a VAT category for 0 %. Lines with a VAT code (AE, E, Z, K, G, O from Dictionaries → VAT rates) take precedence, so different reasons can be mixed on one invoice.
 EInvoiceOutReasons = Exemption reason texts for 0 %
 EInvoiceOutReasonsHelp = Shown in the e-invoice as exemption reason. Empty = default (grey). Notes such as the German § 48b EStG exemption certificate belong into the free text of invoices (Setup → Modules → Invoices), it is taken over as a note.
+EInvoiceOutPdfReason = Also print the reason below the totals of invoices, proposals and orders (only when there are 0 % lines with a reason)
 EInvoiceOutZeroSmallBusiness = Small business (§ 19 UStG) – company is not subject to VAT
 EInvoiceOutZeroNone = Not set (invoice is refused)
 EInvoiceOutZeroAE = Reverse charge (§ 13b UStG)
