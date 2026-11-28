@@ -231,6 +231,59 @@ foreach ($cases as $name => $d) {
 	}
 }
 
+// ZUGFeRD: embed into a minimal PDF/A-3 shaped like TCPDF output, read back, embed again
+require __DIR__.'/../class/einvoicepdf.class.php';
+/**
+ * @param bool $pdfa3 Mark as PDF/A-3
+ * @return string
+ */
+function minipdf($pdfa3 = true)
+{
+	$xmp = "<?xpacket begin=\"\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n\t<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n"
+		."\t\t<rdf:Description rdf:about=\"\" xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\"><pdfaid:part>".($pdfa3 ? 3 : 1)."</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>\n"
+		."\t\t<rdf:Description rdf:about=\"\" xmlns:pdfaExtension=\"http://www.aiim.org/pdfa/ns/extension/\" xmlns:pdfaSchema=\"http://www.aiim.org/pdfa/ns/schema#\" xmlns:pdfaProperty=\"http://www.aiim.org/pdfa/ns/property#\">\n"
+		."\t\t\t<pdfaExtension:schemas>\n\t\t\t\t<rdf:Bag>\n\t\t\t\t</rdf:Bag>\n\t\t\t</pdfaExtension:schemas>\n\t\t</rdf:Description>\n\t</rdf:RDF>\n</x:xmpmeta>\n<?xpacket end=\"w\"?>";
+	$objs = array(
+		1 => '<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>',
+		2 => "<< /Type /Metadata /Subtype /XML /Length ".strlen($xmp)." >> stream\n".$xmp."\nendstream",
+		3 => '<< /Type /Page /Parent 1 0 R /MediaBox [0 0 595 842] >>',
+		4 => '<< /Title (Test \(1\)) >>',
+		5 => '<< /Type /Catalog /Version /1.7 /Pages 1 0 R /Names << >> /Metadata 2 0 R >>',
+	);
+	$out = "%PDF-1.7\n";
+	$ofs = array();
+	foreach ($objs as $n => $b) {
+		$ofs[$n] = strlen($out);
+		$out .= "$n 0 obj\n$b\nendobj\n";
+	}
+	$x = strlen($out);
+	$out .= "xref\n0 6\n0000000000 65535 f \n";
+	foreach ($ofs as $o) {
+		$out .= sprintf('%010d', $o)." 00000 n \n";
+	}
+	return $out."trailer\n<< /Size 6 /Root 5 0 R /Info 4 0 R /ID [ <abc> <abc> ] >>\nstartxref\n$x\n%%EOF\n";
+}
+$xml1 = $b->build($cases['01-standard']);
+$e = EInvoicePdf::embed(minipdf(), $xml1, array('time' => 1795000000));
+check('zf embed', $e['error'], '');
+check('zf original kept', strpos($e['pdf'], minipdf()), 0);
+check('zf extract', EInvoicePdf::extract($e['pdf']), $xml1);
+check('zf af', (bool) preg_match('#5 0 obj\n<< /Type /Catalog .*/EmbeddedFiles << /Names \[ \(factur-x.xml\) 6 0 R \] >>.* /AF \[ 6 0 R \] >>#', $e['pdf']), true);
+check('zf xmp', substr_count($e['pdf'], '<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>'), 1);
+check('zf prev', (bool) preg_match('#/Prev \d+ >>\nstartxref\n\d+\n%%EOF\n$#', $e['pdf']), true);
+$parsed = EInvoiceParser::analyze($e['pdf'], 'zf.pdf', 'application/pdf');
+check('zf parser', $parsed['kind'].' '.($parsed['data']['invoice_ref'] ?? ''), 'einvoice IN2611-0042');
+// Again on the result (rebuild button): one schema, one property block, new XML wins
+$xml2 = $b->build($cases['05-korrektur']);
+$e2 = EInvoicePdf::embed($e['pdf'], $xml2);
+check('zf re-embed', $e2['error'], '');
+check('zf re-extract', EInvoicePdf::extract($e2['pdf']), $xml2);
+$lastMeta = substr($e2['pdf'], strrpos($e2['pdf'], "2 0 obj\n"));
+check('zf one schema', substr_count($lastMeta, 'Factur-X PDFA Extension Schema'), 1);
+check('zf one fx block', substr_count($lastMeta, '<fx:DocumentType>'), 1);
+check('zf not pdfa3', EInvoicePdf::embed(minipdf(false), $xml1)['error'], 'the PDF is not PDF/A-3');
+check('zf garbage', EInvoicePdf::embed('%PDF-1.4 nothing', $xml1)['error'], 'no startxref');
+
 // Escaping and number format
 check('esc', EInvoiceXmlBuilder::esc("A & B <c> \x01"), 'A &amp; B &lt;c&gt; ');
 check('num 2', EInvoiceXmlBuilder::num(5, 2, 2), '5.00');

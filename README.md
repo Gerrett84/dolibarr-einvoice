@@ -115,7 +115,7 @@ Noch nicht automatisch übernommen werden Rechnungen in **Fremdwährung** (Hinwe
 
 ## Ausgang: XRechnung erzeugen
 
-> In Arbeit (noch nicht released). ZUGFeRD folgt.
+> In Arbeit (noch nicht released).
 
 - Aus einer **freigegebenen Kundenrechnung** entsteht eine **XRechnung 3.0 (CII)** als `<Rechnungsnummer>-xrechnung.xml` neben dem PDF.
 - **Automatisch**, wenn beim Kunden *E-Rechnung = XRechnung* gewählt ist (oder als Standard in den Einstellungen): bei jedem Erzeugen des PDFs, also auch direkt bei der Freigabe. Von Hand über den Knopf **XRechnung erzeugen** auf der Rechnung.
@@ -128,6 +128,8 @@ Noch nicht automatisch übernommen werden Rechnungen in **Fremdwährung** (Hinwe
 - Vor dem Erzeugen wird geprüft, was die XRechnung verlangt (Pflichtangaben von Firma und Kunde, IBAN, Zahlungsbedingung, Steuergrund bei 0 %); fehlt etwas, erscheint eine klare Meldung statt einer ungültigen Datei.
 
 **Kundenfelder** (Reiter des Kunden): *E-Rechnung* (leer = Standard, XRechnung, keine), *Leitweg-ID*, *E-Mail für E-Rechnungen*.
+
+**ZUGFeRD:** Steht beim Kunden „E-Rechnung = ZUGFeRD“, schreibt Dolibarr das Rechnungs-PDF als **PDF/A-3** (nur für diese PDFs, die globale Einstellung `PDF_USE_A` bleibt unberührt) und das Modul bettet die E-Rechnung als `factur-x.xml` ein (Profil EN 16931, `AFRelationship /Alternative`, Factur-X-XMP). Die Einbettung ist ein Nachtrag am Dateiende, das von Dolibarr erzeugte PDF bleibt Byte für Byte erhalten. Geprüft mit Mustang 2.26 / veraPDF: PDF/A-3b konform, XML EN 16931 gültig. Der Knopf auf der Rechnung heißt dann „ZUGFeRD-PDF neu erzeugen“; beim Mailversand reicht das PDF. Verschlüsselte PDFs (`PDF_SECURITY_ENCRYPTION`) gehen nicht, PDF/A verbietet das.
 
 **Einstellungen → Reiter „Ausgang (XRechnung)“:** Standard für Kunden ohne Angabe, Steuergrund für 0-%-Positionen (z. B. § 13b), eigene E-Rechnungs-Adresse.
 
@@ -224,7 +226,7 @@ php tests/run_tests.php                       # Parser, Details, Prüfungen, Anh
 php tests/fake_imap_server.php 10143 /tmp/imap.log & sleep 1
 php tests/run_imap_test.php 10143 /tmp/imap.log  # IMAP-Client gegen Test-Server
 php tests/run_corpus.php <Ordner>             # z. B. Klone der KoSIT-Testsuite und des ZUGFeRD-Korpus
-php tests/run_out_tests.php <Ausgabeordner>   # erzeugt Beispiel-XRechnungen (Standard, § 13b, § 19, Gutschrift, Korrektur, Leitweg-ID, Rundung, Anzahlung, Schlussrechnung)
+php tests/run_out_tests.php <Ausgabeordner>   # erzeugt Beispiel-XRechnungen (Standard, § 13b, § 19, Gutschrift, Korrektur, Leitweg-ID, Rundung, Anzahlung, Schlussrechnung) und prüft die ZUGFeRD-Einbettung
 java -jar validator-standalone.jar -s scenarios.xml -r <xrechnung-konfiguration> -o <bericht> <Ausgabeordner>/*.xml
 ```
 Die Tests brauchen kein Dolibarr. Der Ordner `tests/` ist nicht im Release-ZIP enthalten.
@@ -232,7 +234,7 @@ Die Tests brauchen kein Dolibarr. Der Ordner `tests/` ist nicht im Release-ZIP e
 ## Changelog
 
 ### in Arbeit
-- **Ausgang:** XRechnung 3.0 (CII) aus Kundenrechnungen, automatisch beim PDF, Anhang beim Mailversand, Kundenfelder E-Rechnung/Leitweg-ID/E-Mail, Einstellungsreiter *Ausgang*, Anzahlungs- und Schlussrechnungen
+- **Ausgang:** XRechnung 3.0 (CII) aus Kundenrechnungen, automatisch beim PDF, Anhang beim Mailversand, Kundenfelder E-Rechnung/Leitweg-ID/E-Mail, Einstellungsreiter *Ausgang*, Anzahlungs- und Schlussrechnungen, **ZUGFeRD** (PDF/A-3 mit eingebetteter XML, Profil EN 16931)
 
 ### v0.3.0
 - **Prüfhinweise** in der Detailansicht: Empfänger, Profil, Pflichtangaben, USt-ID-Format, IBAN-Prüfziffer, geänderte Bankverbindung gegenüber dem Lieferanten, Rechenfehler

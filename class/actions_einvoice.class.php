@@ -60,8 +60,24 @@ class ActionsEInvoice
 		}
 		dol_include_once('/einvoice/class/einvoiceexport.class.php');
 		$langs->load('einvoice@einvoice');
-		$res = EInvoiceExport::generate($this->db, $object);
-		self::showResult($res);
+		if (empty($object->thirdparty)) {
+			$object->fetch_thirdparty();
+		}
+		if (EInvoiceExport::wantedFormat($object->thirdparty) === 'zugferd') {
+			// Rebuild the PDF, the hooks below embed the XML
+			$model = $object->model_pdf ?: getDolGlobalString('FACTURE_ADDON_PDF');
+			$outputlangs = $langs;
+			if (getDolGlobalInt('MAIN_MULTILANGS') && !empty($object->thirdparty->default_lang)) {
+				$outputlangs = new Translate('', $GLOBALS['conf']);
+				$outputlangs->setDefaultLang($object->thirdparty->default_lang);
+				$outputlangs->load('einvoice@einvoice');
+			}
+			if ($object->generateDocument($model, $outputlangs) <= 0) {
+				setEventMessages($object->error, $object->errors, 'errors');
+			}
+		} else {
+			self::showResult(EInvoiceExport::generate($this->db, $object));
+		}
 		header('Location: '.$_SERVER['PHP_SELF'].'?id='.((int) $object->id));
 		exit;
 	}
@@ -87,9 +103,18 @@ class ActionsEInvoice
 		}
 		dol_include_once('/einvoice/class/einvoiceexport.class.php');
 		$langs->load('einvoice@einvoice');
-		$exists = is_file(EInvoiceExport::filePath($object));
-		$label = $langs->trans($exists ? 'EInvoiceOutRebuild' : 'EInvoiceOutBuild');
-		print dolGetButtonAction($langs->trans('EInvoiceOutBuildHelp'), $label, 'default', $_SERVER['PHP_SELF'].'?id='.((int) $object->id).'&action=einvoice_xml&token='.newToken(), '', true);
+		if (empty($object->thirdparty)) {
+			$object->fetch_thirdparty();
+		}
+		if (EInvoiceExport::wantedFormat($object->thirdparty) === 'zugferd') {
+			$label = $langs->trans('EInvoiceOutBuildZugferd');
+			$help = $langs->trans('EInvoiceOutBuildZugferdHelp');
+		} else {
+			$exists = is_file(EInvoiceExport::filePath($object));
+			$label = $langs->trans($exists ? 'EInvoiceOutRebuild' : 'EInvoiceOutBuild');
+			$help = $langs->trans('EInvoiceOutBuildHelp');
+		}
+		print dolGetButtonAction($help, $label, 'default', $_SERVER['PHP_SELF'].'?id='.((int) $object->id).'&action=einvoice_xml&token='.newToken(), '', true);
 		return 0;
 	}
 
@@ -125,9 +150,34 @@ class ActionsEInvoice
 		return 0;
 	}
 
+	/** @var string|null PDF_USE_A before we switched it on, null when untouched */
+	private $pdfaBefore = null;
+
 	/**
-	 * Whenever the PDF of a validated customer invoice is (re)built, build the XRechnung too:
-	 * for customers who want one, or when one exists already (keeps it in line with the PDF).
+	 * ZUGFeRD: have Dolibarr write the PDF as PDF/A-3 (embedded fonts, colour profile, XMP).
+	 * Only for this PDF, the setting is put back in afterPDFCreation.
+	 *
+	 * @param array       $parameters Hook parameters (file, object, outputlangs)
+	 * @param object      $object     Object
+	 * @param string      $action     Action
+	 * @param HookManager $hookmanager Hook manager
+	 * @return int
+	 */
+	public function beforePDFCreation($parameters, &$object, &$action, $hookmanager)
+	{
+		global $conf;
+		if (!self::wantsZugferd($object)) {
+			return 0;
+		}
+		$this->pdfaBefore = isset($conf->global->PDF_USE_A) ? (string) $conf->global->PDF_USE_A : '';
+		$conf->global->PDF_USE_A = 3;
+		return 0;
+	}
+
+	/**
+	 * Whenever the PDF of a validated customer invoice is (re)built, build the e-invoice too:
+	 * ZUGFeRD into the PDF, or the XRechnung for customers who want one or when one exists
+	 * already (keeps it in line with the PDF).
 	 *
 	 * @param array       $parameters Hook parameters (file, object, outputlangs)
 	 * @param object      $pdfmodel   PDF model
@@ -137,20 +187,36 @@ class ActionsEInvoice
 	 */
 	public function afterPDFCreation($parameters, &$pdfmodel, &$action, $hookmanager)
 	{
+		global $conf, $langs;
 		$object = $parameters['object'] ?? null;
+		$zugferd = $this->pdfaBefore !== null;
+		if ($zugferd) {
+			if ($this->pdfaBefore === '') {
+				unset($conf->global->PDF_USE_A);
+			} else {
+				$conf->global->PDF_USE_A = $this->pdfaBefore;
+			}
+			$this->pdfaBefore = null;
+		}
 		if (!is_object($object) || $object->element !== 'facture' || (int) $object->status < 1
 			|| !in_array((int) $object->type, array(0, 1, 2, 3), true)) {
 			return 0;
 		}
-		global $langs;
 		dol_include_once('/einvoice/class/einvoiceexport.class.php');
 		if (empty($object->thirdparty)) {
 			$object->fetch_thirdparty();
 		}
+		$langs->load('einvoice@einvoice');
+		if ($zugferd) {
+			$res = EInvoiceExport::embedPdf($this->db, $object, (string) ($parameters['file'] ?? ''));
+			if (!empty($_SERVER['REQUEST_METHOD'])) {
+				self::showResult($res, 'EInvoiceOutCreatedZugferd');
+			}
+			return 0;
+		}
 		if (EInvoiceExport::wantedFormat($object->thirdparty) !== 'xrechnung' && !is_file(EInvoiceExport::filePath($object))) {
 			return 0;
 		}
-		$langs->load('einvoice@einvoice');
 		$res = EInvoiceExport::generate($this->db, $object);
 		if (!empty($_SERVER['REQUEST_METHOD'])) {
 			self::showResult($res);
@@ -161,20 +227,40 @@ class ActionsEInvoice
 	/**
 	 * Show errors and warnings of a generation.
 	 *
-	 * @param array $res Result of EInvoiceExport::generate()
+	 * @param array  $res Result of EInvoiceExport::generate()
+	 * @param string $ok  Message key on success
 	 * @return void
 	 */
-	public static function showResult($res)
+	public static function showResult($res, $ok = 'EInvoiceOutCreated')
 	{
 		global $langs;
 		if ($res['errors']) {
 			setEventMessages($langs->trans('EInvoiceOutFailed'), $res['errors'], 'errors');
 		} elseif ($res['file']) {
-			setEventMessages($langs->trans('EInvoiceOutCreated', basename($res['file'])), null, 'mesgs');
+			setEventMessages($langs->trans($ok, basename($res['file'])), null, 'mesgs');
 		}
 		if ($res['warnings']) {
 			setEventMessages(null, $res['warnings'], 'warnings');
 		}
+	}
+
+	/**
+	 * Validated customer invoice of a customer who wants ZUGFeRD.
+	 *
+	 * @param object $object Object
+	 * @return bool
+	 */
+	private static function wantsZugferd($object)
+	{
+		if (!is_object($object) || ($object->element ?? '') !== 'facture' || (int) $object->status < 1
+			|| !in_array((int) $object->type, array(0, 1, 2, 3), true)) {
+			return false;
+		}
+		dol_include_once('/einvoice/class/einvoiceexport.class.php');
+		if (empty($object->thirdparty)) {
+			$object->fetch_thirdparty();
+		}
+		return EInvoiceExport::wantedFormat($object->thirdparty) === 'zugferd';
 	}
 
 	/**

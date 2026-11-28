@@ -15,6 +15,7 @@
 
 require_once __DIR__.'/einvoicexmlbuilder.class.php';
 require_once __DIR__.'/einvoicedetails.class.php';
+require_once __DIR__.'/einvoicepdf.class.php';
 require_once __DIR__.'/../lib/einvoice.lib.php';
 
 /**
@@ -39,7 +40,7 @@ class EInvoiceExport
 	const ZERO_CATEGORIES = array('AE', 'E', 'Z', 'K', 'G', 'O');
 
 	/**
-	 * Format wanted by the customer: 'xrechnung' or '' (none).
+	 * Format wanted by the customer: 'xrechnung', 'zugferd' or '' (none).
 	 *
 	 * @param Societe $soc Customer
 	 * @return string
@@ -50,7 +51,7 @@ class EInvoiceExport
 		if ($v === '' || $v === 'default') {
 			$v = getDolGlobalString('EINVOICE_OUT_DEFAULT', 'none');
 		}
-		return $v === 'xrechnung' ? 'xrechnung' : '';
+		return in_array($v, array('xrechnung', 'zugferd'), true) ? $v : '';
 	}
 
 	/**
@@ -91,23 +92,10 @@ class EInvoiceExport
 	 */
 	public static function generate($db, $f)
 	{
-		$res = self::collect($db, $f);
-		$out = array('file' => '', 'errors' => $res['errors'], 'warnings' => $res['warnings']);
-		if ($res['errors']) {
-			return $out;
-		}
-		$builder = new EInvoiceXmlBuilder();
-		$xml = $builder->build($res['data']);
-
-		// Read our own output back as a last arithmetic check
-		$det = EInvoiceDetails::read($xml);
-		if (!empty($det['error'])) {
-			$out['errors'][] = $det['error'];
-			return $out;
-		}
-		foreach (EInvoiceDetails::check($det) as $p) {
-			$out['errors'][] = einvoice_t('EInvoiceOutErrArithmetic', 'Totals do not add up: %s', $p);
-		}
+		$out = self::buildXml($db, $f, 'xrechnung');
+		$xml = $out['xml'];
+		unset($out['xml']);
+		$out['file'] = '';
 		if ($out['errors']) {
 			return $out;
 		}
@@ -124,13 +112,83 @@ class EInvoiceExport
 	}
 
 	/**
+	 * Embed the invoice XML (EN 16931 profile) into the PDF of the invoice: ZUGFeRD / Factur-X.
+	 * The PDF must have been written as PDF/A-3 (see the hook beforePDFCreation).
+	 *
+	 * @param DoliDB  $db  Database
+	 * @param Facture $f   Invoice
+	 * @param string  $pdf Path of the PDF
+	 * @return array{file:string,errors:string[],warnings:string[]}
+	 */
+	public static function embedPdf($db, $f, $pdf)
+	{
+		$out = self::buildXml($db, $f, 'en16931');
+		$xml = $out['xml'];
+		unset($out['xml']);
+		$out['file'] = '';
+		if ($out['errors']) {
+			return $out;
+		}
+		$content = is_file($pdf) ? file_get_contents($pdf) : false;
+		if ($content === false) {
+			$out['errors'][] = einvoice_t('EInvoiceOutErrNoPdf', 'The PDF of the invoice is missing.');
+			return $out;
+		}
+		$r = EInvoicePdf::embed($content, $xml, array('level' => 'EN 16931'));
+		if ($r['error'] !== '') {
+			$out['errors'][] = einvoice_t('EInvoiceOutErrPdf', 'The XML could not be embedded into the PDF (%s).', $r['error']);
+			return $out;
+		}
+		if (file_put_contents($pdf, $r['pdf']) === false) {
+			$out['errors'][] = einvoice_t('EInvoiceOutErrWrite', 'Could not write %s', basename($pdf));
+			return $out;
+		}
+		$out['file'] = $pdf;
+		return $out;
+	}
+
+	/**
+	 * Build and check the XML.
+	 *
+	 * @param DoliDB  $db      Database
+	 * @param Facture $f       Invoice
+	 * @param string  $profile 'xrechnung' or 'en16931'
+	 * @return array{xml:string,errors:string[],warnings:string[]}
+	 */
+	private static function buildXml($db, $f, $profile)
+	{
+		$res = self::collect($db, $f, $profile);
+		$out = array('xml' => '', 'errors' => $res['errors'], 'warnings' => $res['warnings']);
+		if ($res['errors']) {
+			return $out;
+		}
+		$builder = new EInvoiceXmlBuilder();
+		$xml = $builder->build($res['data']);
+
+		// Read our own output back as a last arithmetic check
+		$det = EInvoiceDetails::read($xml);
+		if (!empty($det['error'])) {
+			$out['errors'][] = $det['error'];
+			return $out;
+		}
+		foreach (EInvoiceDetails::check($det) as $p) {
+			$out['errors'][] = einvoice_t('EInvoiceOutErrArithmetic', 'Totals do not add up: %s', $p);
+		}
+		if (!$out['errors']) {
+			$out['xml'] = $xml;
+		}
+		return $out;
+	}
+
+	/**
 	 * Collect EN 16931 data from a customer invoice.
 	 *
-	 * @param DoliDB  $db Database
-	 * @param Facture $f  Invoice
+	 * @param DoliDB  $db      Database
+	 * @param Facture $f       Invoice
+	 * @param string  $profile 'xrechnung' (German rules, buyer address required) or 'en16931' (ZUGFeRD)
 	 * @return array{data:array,errors:string[],warnings:string[]}
 	 */
-	public static function collect($db, $f)
+	public static function collect($db, $f, $profile = 'xrechnung')
 	{
 		global $conf, $mysoc, $langs;
 
@@ -210,7 +268,7 @@ class EInvoiceExport
 		} elseif ($buyerMail !== '') {
 			$buyer['email'] = $buyerMail;
 			$buyer['email_scheme'] = 'EM';
-		} else {
+		} elseif ($profile === 'xrechnung') {
 			$err[] = einvoice_t('EInvoiceOutErrBuyerMail', 'Customer %s has neither an e-invoice address nor an email.', $soc->name);
 		}
 		if ($billing) {
@@ -422,7 +480,7 @@ class EInvoiceExport
 		}
 
 		$data = array(
-			'profile' => 'xrechnung',
+			'profile' => $profile,
 			'type_code' => $type,
 			'number' => (string) $f->ref,
 			'issue_date' => dol_print_date($f->date, '%Y-%m-%d'),

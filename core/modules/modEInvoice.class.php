@@ -178,9 +178,11 @@ class modEInvoice extends DolibarrModules
 		require_once DOL_DOCUMENT_ROOT.'/core/class/extrafields.class.php';
 		$ef = new ExtraFields($this->db);
 		$enabled = 'isModEnabled("einvoice")';
-		$ef->addExtraField('einvoice_format', 'EInvoiceOutFieldFormat', 'select', 900, '', 'societe', 0, 0, '',
-			array('options' => array('xrechnung' => 'EInvoiceOutFmtXRechnung', 'none' => 'EInvoiceOutFmtNone')),
+		$fmt = array('einvoice_format', 'EInvoiceOutFieldFormat', 'select', 900, '', 'societe', 0, 0, '',
+			array('options' => array('xrechnung' => 'EInvoiceOutFmtXRechnung', 'zugferd' => 'EInvoiceOutFmtZugferd', 'none' => 'EInvoiceOutFmtNone')),
 			1, '', '1', 'EInvoiceOutFieldFormatHelp', '', '0', 'einvoice@einvoice', $enabled);
+		$ef->addExtraField(...$fmt);
+		$ef->updateExtraField(...$fmt); // field from an older version: bring the choices up to date
 		$ef->addExtraField('einvoice_leitweg', 'EInvoiceOutFieldLeitweg', 'varchar', 901, '46', 'societe', 0, 0, '', '',
 			1, '', '1', 'EInvoiceOutFieldLeitwegHelp', '', '0', 'einvoice@einvoice', $enabled);
 		$ef->addExtraField('einvoice_email', 'EInvoiceOutFieldEmail', 'email', 902, '128', 'societe', 0, 0, '', '',

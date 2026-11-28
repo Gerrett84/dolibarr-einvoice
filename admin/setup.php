@@ -137,6 +137,7 @@ if ($action === 'save_processing') {
 $outDefaults = array(
 	'none' => $langs->trans('EInvoiceOutFmtNone'),
 	'xrechnung' => $langs->trans('EInvoiceOutFmtXRechnung'),
+	'zugferd' => $langs->trans('EInvoiceOutFmtZugferd'),
 );
 $zeroCats = array(
 	'' => $langs->trans('EInvoiceOutZeroNone'),
