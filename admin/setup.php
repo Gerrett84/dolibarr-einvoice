@@ -31,6 +31,7 @@ require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/core/class/html.form.class.php';
 dol_include_once('/einvoice/class/einvoiceconnector.class.php');
 dol_include_once('/einvoice/class/einvoicefetcher.class.php');
+dol_include_once('/einvoice/class/einvoiceexport.class.php');
 
 if (!$user->admin) {
 	accessforbidden();
@@ -153,6 +154,9 @@ if ($action === 'save_outgoing') {
 	dolibarr_set_const($db, 'EINVOICE_OUT_DEFAULT', isset($outDefaults[$v]) ? $v : 'none', 'chaine', 0, '', $conf->entity);
 	$v = GETPOST('EINVOICE_OUT_ZERO_VAT', 'aZ09');
 	dolibarr_set_const($db, 'EINVOICE_OUT_ZERO_VAT', isset($zeroCats[$v]) ? $v : '', 'chaine', 0, '', $conf->entity);
+	foreach (array('AE', 'E', 'K', 'G', 'O') as $c) {
+		dolibarr_set_const($db, 'EINVOICE_OUT_REASON_'.$c, trim(GETPOST('EINVOICE_OUT_REASON_'.$c, 'alphanohtml')), 'chaine', 0, '', $conf->entity);
+	}
 	$mail = trim(GETPOST('EINVOICE_OUT_EMAIL', 'alphanohtml'));
 	if ($mail !== '' && !isValidEmail($mail)) {
 		setEventMessages($langs->trans('ErrorBadEMail', $mail), null, 'errors');
@@ -286,6 +290,16 @@ if ($tab === 'connection') {
 	} else {
 		print $form->selectarray('EINVOICE_OUT_ZERO_VAT', $zeroCats, getDolGlobalString('EINVOICE_OUT_ZERO_VAT'), 0, 0, 0, '', 0, 0, 0, '', 'minwidth300');
 	}
+	print '</td></tr>';
+	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutReasons').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutReasonsHelp').'</span></td><td>';
+	print '<table class="nobordernopadding">';
+	foreach (array('AE', 'E', 'K', 'G', 'O') as $c) {
+		$def = EInvoiceExport::defaultExemption($c);
+		print '<tr><td class="nowraponall paddingright">'.dol_escape_htmltag($zeroCats[$c]).'</td><td>';
+		print '<input type="text" class="minwidth400" name="EINVOICE_OUT_REASON_'.$c.'" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_OUT_REASON_'.$c)).'" placeholder="'.dol_escape_htmltag($def[0]).'">';
+		print '</td></tr>';
+	}
+	print '</table>';
 	print '</td></tr>';
 	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutEmail').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutEmailHelp').'</span></td><td>';
 	print '<input type="email" class="minwidth300" name="EINVOICE_OUT_EMAIL" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_OUT_EMAIL')).'" placeholder="'.dol_escape_htmltag((string) $mysoc->email).'">';

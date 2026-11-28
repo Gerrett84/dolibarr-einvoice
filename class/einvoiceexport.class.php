@@ -478,6 +478,17 @@ class EInvoiceExport
 		if ($public !== '') {
 			$notes[] = array('text' => $public);
 		}
+		// Free text printed at the bottom of every invoice PDF (e.g. § 48b EStG exemption certificate)
+		$free = getDolGlobalString('INVOICE_FREE_TEXT');
+		if (trim($free) !== '') {
+			require_once DOL_DOCUMENT_ROOT.'/core/lib/pdf.lib.php';
+			$subst = pdf_getSubstitutionArray($langs, null, $f);
+			complete_substitutions_array($subst, $langs, $f);
+			$free = self::plain(make_substitutions($free, $subst, $langs));
+			if ($free !== '' && $free !== $public) {
+				$notes[] = array('text' => $free);
+			}
+		}
 
 		$data = array(
 			'profile' => $profile,
@@ -619,6 +630,22 @@ class EInvoiceExport
 	 * @return array{0:string,1:string}|null
 	 */
 	public static function exemption($category)
+	{
+		$own = trim(getDolGlobalString('EINVOICE_OUT_REASON_'.$category));
+		$r = self::defaultExemption($category);
+		if ($r && $own !== '') {
+			$r[0] = $own;
+		}
+		return $r;
+	}
+
+	/**
+	 * Built-in exemption reason text and code for a VAT category.
+	 *
+	 * @param string $category Category
+	 * @return array{0:string,1:string}|null
+	 */
+	public static function defaultExemption($category)
 	{
 		switch ($category) {
 			case 'AE':
