@@ -77,6 +77,7 @@ class EInvoiceExport
 	{
 		$path = self::filePath($f);
 		if (is_file($path)) {
+			require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
 			dol_delete_file($path, 0, 0, 0, $f);
 		}
 	}
