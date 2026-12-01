@@ -40,7 +40,7 @@ class modEInvoice extends DolibarrModules
 		$this->description = "Receive e-invoices (XRechnung, ZUGFeRD/Factur-X) from a mailbox and create XRechnung / ZUGFeRD for customer invoices";
 		$this->descriptionlong = 'Module500220DescLong';
 
-		$this->version = '0.4.0';
+		$this->version = '0.4.1';
 
 		$this->editor_name = 'Gerrett84';
 		$this->editor_url = 'https://github.com/Gerrett84';

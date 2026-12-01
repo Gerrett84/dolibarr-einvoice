@@ -1,6 +1,6 @@
 # Dolibarr E-Rechnung (einvoice)
 
-**Version 0.4.0** | Eingehende E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) automatisch aus dem Postfach holen, prüfen und als Lieferantenrechnung übernehmen – und für eigene Kundenrechnungen XRechnung oder ZUGFeRD erzeugen
+**Version 0.4.1** | Eingehende E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) automatisch aus dem Postfach holen, prüfen und als Lieferantenrechnung übernehmen – und für eigene Kundenrechnungen XRechnung oder ZUGFeRD erzeugen
 
 [![Dolibarr](https://img.shields.io/badge/Dolibarr-18.0%2B-blue.svg)](https://www.dolibarr.org)
 [![License](https://img.shields.io/badge/license-GPL--3.0-green.svg)](LICENSE)
@@ -242,6 +242,9 @@ java -jar validator-standalone.jar -s scenarios.xml -r <xrechnung-konfiguration>
 Die Tests brauchen kein Dolibarr. Der Ordner `tests/` ist nicht im Release-ZIP enthalten.
 
 ## Changelog
+
+### v0.4.1
+- **ZUGFeRD ist ab Werk der Standard** für Kunden ohne eigene Angabe (bisher: keine E-Rechnung). Neu angelegte Kunden bekommen damit automatisch ZUGFeRD; abweichend pro Kunde oder im Reiter *Ausgang* einstellbar. Bereits gespeicherte Einstellungen bleiben unverändert
 
 ### v0.4.0
 - **Neu: Ausgang.** Aus freigegebenen Kundenrechnungen entsteht eine **XRechnung 3.0 (CII)** neben dem PDF oder ein **ZUGFeRD-PDF** (PDF/A-3 mit eingebetteter XML, Profil EN 16931) – automatisch beim Erzeugen des PDFs oder per Knopf auf der Rechnung; beim Mailversand wird die XML angehängt
