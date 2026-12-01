@@ -305,22 +305,6 @@ check('zf re-extract', EInvoicePdf::extract($e2['pdf']), $xml2);
 $lastMeta = substr($e2['pdf'], strrpos($e2['pdf'], "2 0 obj\n"));
 check('zf one schema', substr_count($lastMeta, 'Factur-X PDFA Extension Schema'), 1);
 check('zf one fx block', substr_count($lastMeta, '<fx:DocumentType>'), 1);
-// Signed service report as further attachment: own file spec (/Supplement), sorted name tree, both in /AF
-$rep = "%PDF-1.4\n%service report\n%%EOF\n";
-$e3 = EInvoicePdf::embed(minipdf(), $xml1, array('files' => array(array('name' => 'FI2611-0017_signed.pdf', 'content' => $rep, 'mime' => 'application/pdf', 'desc' => 'Servicebericht FI2611-0017'))));
-check('zf files embed', $e3['error'], '');
-check('zf files extract xml', EInvoicePdf::extract($e3['pdf']), $xml1);
-check('zf files names', (bool) preg_match('#/EmbeddedFiles << /Names \[ \(FI2611-0017_signed.pdf\) 8 0 R \(factur-x.xml\) 6 0 R \] >>.* /AF \[ 8 0 R 6 0 R \] >>#', $e3['pdf']), true);
-check('zf files supplement', (bool) preg_match('#8 0 obj\n<< /Type /Filespec /F \(FI2611-0017_signed.pdf\).*/AFRelationship /Supplement /EF << /F 9 0 R#', $e3['pdf']), true);
-check('zf files stream', preg_match('#9 0 obj\n<< /Type /EmbeddedFile /Subtype /application\#2Fpdf /Filter /FlateDecode /Length (\d+)#', $e3['pdf'], $mm) ? gzuncompress(substr($e3['pdf'], strpos($e3['pdf'], "stream\n", strpos($e3['pdf'], "9 0 obj\n")) + 7, (int) $mm[1])) : '', $rep);
-check('zf files size', (bool) preg_match('#/Size 10 /Root 5 0 R#', $e3['pdf']), true);
-// XML for ZUGFeRD references the report without the binary
-$dz = $cases['10-servicebericht'];
-unset($dz['attachments'][0]['content']);
-$xz = new DOMXPath(dom($b->build($dz)));
-$xz->registerNamespace('ram', 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100');
-check('zf xml reference', $xz->evaluate('string(//ram:AdditionalReferencedDocument/ram:IssuerAssignedID)'), 'FI2611-0017');
-check('zf xml no binary', $xz->query('//ram:AttachmentBinaryObject')->length, 0);
 check('zf not pdfa3', EInvoicePdf::embed(minipdf(false), $xml1)['error'], 'the PDF is not PDF/A-3');
 check('zf garbage', EInvoicePdf::embed('%PDF-1.4 nothing', $xml1)['error'], 'no startxref');
 

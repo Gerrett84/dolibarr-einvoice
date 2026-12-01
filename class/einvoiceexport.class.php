@@ -135,14 +135,7 @@ class EInvoiceExport
 			$out['errors'][] = einvoice_t('EInvoiceOutErrNoPdf', 'The PDF of the invoice is missing.');
 			return $out;
 		}
-		$files = array();
-		if (self::wantsReport($f->thirdparty)) {
-			foreach (self::signedReports($db, $f) as $rep) {
-				$files[] = array('name' => $rep['file'], 'content' => (string) file_get_contents($rep['path']), 'mime' => 'application/pdf',
-					'desc' => einvoice_t('EInvoiceOutReportName', 'Service report %s', $rep['ref']));
-			}
-		}
-		$r = EInvoicePdf::embed($content, $xml, array('level' => 'EN 16931', 'files' => $files));
+		$r = EInvoicePdf::embed($content, $xml, array('level' => 'EN 16931'));
 		if ($r['error'] !== '') {
 			$out['errors'][] = einvoice_t('EInvoiceOutErrPdf', 'The XML could not be embedded into the PDF (%s).', $r['error']);
 			return $out;
@@ -503,14 +496,10 @@ class EInvoiceExport
 		if (self::wantsReport($soc)) {
 			$size = 0;
 			foreach (self::signedReports($db, $f) as $rep) {
-				$a = array('id' => $rep['ref'], 'name' => einvoice_t('EInvoiceOutReportName', 'Service report %s', $rep['ref']),
-					'filename' => $rep['file'], 'mime' => 'application/pdf');
-				if ($profile === 'xrechnung') {
-					// XRechnung: inside the XML. ZUGFeRD: the file goes into the PDF next to the XML (embedPdf)
-					$a['content'] = (string) file_get_contents($rep['path']);
-					$size += strlen($a['content']);
-				}
-				$attachments[] = $a;
+				$content = (string) file_get_contents($rep['path']);
+				$size += strlen($content);
+				$attachments[] = array('id' => $rep['ref'], 'name' => einvoice_t('EInvoiceOutReportName', 'Service report %s', $rep['ref']),
+					'filename' => $rep['file'], 'mime' => 'application/pdf', 'content' => $content);
 			}
 			if ($size > 10 * 1024 * 1024) {
 				$warn[] = einvoice_t('EInvoiceOutWarnReportSize', 'The attached service reports are larger than 10 MB, some portals refuse such e-invoices.');
