@@ -251,6 +251,12 @@ EInvoiceOutZeroVatHelp = Eine E-Rechnung braucht für 0 % eine Steuerkategorie. 
 EInvoiceOutReasons = Begründungstexte für 0 %
 EInvoiceOutReasonsHelp = Erscheinen in der E-Rechnung als Befreiungsgrund. Leer = Vorgabe (grau). Hinweise wie die Freistellungsbescheinigung nach § 48b EStG gehören in den freien Text der Rechnungen (Einstellungen → Module → Rechnungen), er wird als Bemerkung übernommen.
 EInvoiceOutPdfReason = Begründung auch unter die Summen von Rechnung, Angebot und Auftrag drucken (nur wenn 0-%-Positionen mit Grund vorhanden sind)
+EInvoiceOutReport = Unterschriebenen Servicebericht anhängen
+EInvoiceOutReportHelp = Der unterschriebene Servicebericht der verknüpften Serviceaufträge (…_signed.pdf, ohne Mängelbericht) kommt als Anlage in die E-Rechnung und automatisch in die Rechnungsmail. Pro Kunde abweichend einstellbar.
+EInvoiceOutReportName = Servicebericht %s
+EInvoiceOutWarnReportSize = Die angehängten Serviceberichte sind größer als 10 MB, manche Portale lehnen solche E-Rechnungen ab.
+EInvoiceOutFieldReport = Servicebericht an Rechnung
+EInvoiceOutFieldReportHelp = Unterschriebenen Servicebericht an E-Rechnung und Rechnungsmail hängen. Leer = Standard aus den Modul-Einstellungen
 EInvoiceOutZeroSmallBusiness = Kleinunternehmer (§ 19 UStG) – laut Firmendaten nicht umsatzsteuerpflichtig
 EInvoiceOutZeroNone = Nicht festgelegt (Rechnung wird abgelehnt)
 EInvoiceOutZeroAE = Reverse-Charge – Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG)

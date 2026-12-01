@@ -187,6 +187,9 @@ class modEInvoice extends DolibarrModules
 			1, '', '1', 'EInvoiceOutFieldLeitwegHelp', '', '0', 'einvoice@einvoice', $enabled);
 		$ef->addExtraField('einvoice_email', 'EInvoiceOutFieldEmail', 'email', 902, '128', 'societe', 0, 0, '', '',
 			1, '', '1', 'EInvoiceOutFieldEmailHelp', '', '0', 'einvoice@einvoice', $enabled);
+		$ef->addExtraField('einvoice_report', 'EInvoiceOutFieldReport', 'select', 903, '', 'societe', 0, 0, '',
+			array('options' => array('yes' => 'Yes', 'no' => 'No')),
+			1, '', '1', 'EInvoiceOutFieldReportHelp', '', '0', 'einvoice@einvoice', $enabled);
 	}
 
 	/**

@@ -32,6 +32,13 @@ $n = 0;
  * @param mixed  $expected Expected
  * @return void
  */
+function dom($xml)
+{
+	$d = new DOMDocument();
+	$d->loadXML($xml, LIBXML_NONET);
+	return $d;
+}
+
 function check($label, $actual, $expected)
 {
 	global $fail, $n;
@@ -209,6 +216,14 @@ $d['lines'][] = array('id' => '5', 'name' => 'Abzüglich Anzahlung IN2611-0047 v
 	'net_price' => 900.0, 'line_total' => -900.0, 'vat_category' => 'S', 'vat_rate' => 19);
 $cases['09-schlussrechnung'] = finish($d);
 
+// 10. Signed service report as supporting document (BG-24)
+$d = $base;
+$d['number'] = 'IN2612-0004';
+$d['lines'] = $lines;
+$d['attachments'] = array(array('id' => 'FI2611-0017', 'name' => 'Servicebericht FI2611-0017', 'filename' => 'FI2611-0017_signed.pdf',
+	'mime' => 'application/pdf', 'content' => "%PDF-1.4\n%test\n%%EOF\n"));
+$cases['10-servicebericht'] = finish($d);
+
 $b = new EInvoiceXmlBuilder();
 foreach ($cases as $name => $d) {
 	$xml = $b->build($d);
@@ -230,6 +245,15 @@ foreach ($cases as $name => $d) {
 		check("$name lines", count($det['lines']), count($d['lines']));
 	}
 }
+
+// Attachment: one AdditionalReferencedDocument with the PDF as base64
+$x = new DOMXPath(dom($b->build($cases['10-servicebericht'])));
+$x->registerNamespace('ram', 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100');
+$att = $x->query('//ram:AdditionalReferencedDocument/ram:AttachmentBinaryObject');
+check('attachment count', $att->length, 1);
+check('attachment file', $att->length ? $att->item(0)->getAttribute('filename') : '', 'FI2611-0017_signed.pdf');
+check('attachment content', $att->length ? substr(base64_decode($att->item(0)->textContent), 0, 8) : '', '%PDF-1.4');
+check('attachment type', $x->evaluate('string(//ram:AdditionalReferencedDocument/ram:TypeCode)'), '916');
 
 // ZUGFeRD: embed into a minimal PDF/A-3 shaped like TCPDF output, read back, embed again
 require __DIR__.'/../class/einvoicepdf.class.php';

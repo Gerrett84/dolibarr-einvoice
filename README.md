@@ -127,7 +127,10 @@ Noch nicht automatisch übernommen werden Rechnungen in **Fremdwährung** (Hinwe
 - **Öffentliche Auftraggeber:** Leitweg-ID beim Kunden eintragen – sie wird Käuferreferenz und elektronische Adresse (Schema 0204). Die XML dann im Portal des Auftraggebers hochladen.
 - Vor dem Erzeugen wird geprüft, was die XRechnung verlangt (Pflichtangaben von Firma und Kunde, IBAN, Zahlungsbedingung, Steuergrund bei 0 %); fehlt etwas, erscheint eine klare Meldung statt einer ungültigen Datei.
 
-**Kundenfelder** (Reiter des Kunden): *E-Rechnung* (leer = Standard, XRechnung, keine), *Leitweg-ID*, *E-Mail für E-Rechnungen*.
+- **Servicebericht als Anlage:** Ist ein verknüpfter Serviceauftrag **unterschrieben** (`<Ref>_signed.pdf`), kommt der Bericht als rechnungsbegründende Unterlage (BG-24, Typ 916) in die E-Rechnung – bei XRechnung und ZUGFeRD – und wird beim Mailversand automatisch angehängt. Nicht unterschriebene Berichte und Mängelberichte (`_maengel.pdf`) nie. Abschaltbar im Reiter *Ausgang* und pro Kunde. Wird erst nach dem Erzeugen der Rechnung unterschrieben: Rechnung/ZUGFeRD-PDF neu erzeugen.
+- **Begründung bei 0 %** (z. B. § 13b) steht automatisch unter den Summen von Rechnung, Angebot und Auftrag – derselbe Text wie in der E-Rechnung.
+
+**Kundenfelder** (Reiter des Kunden): *E-Rechnung* (leer = Standard, XRechnung, keine), *Leitweg-ID*, *E-Mail für E-Rechnungen*, *Servicebericht an Rechnung* (leer = Standard).
 
 **ZUGFeRD:** Steht beim Kunden „E-Rechnung = ZUGFeRD“, schreibt Dolibarr das Rechnungs-PDF als **PDF/A-3** (nur für diese PDFs, die globale Einstellung `PDF_USE_A` bleibt unberührt) und das Modul bettet die E-Rechnung als `factur-x.xml` ein (Profil EN 16931, `AFRelationship /Alternative`, Factur-X-XMP). Die Einbettung ist ein Nachtrag am Dateiende, das von Dolibarr erzeugte PDF bleibt Byte für Byte erhalten. Geprüft mit Mustang 2.26 / veraPDF: PDF/A-3b konform, XML EN 16931 gültig. Der Knopf auf der Rechnung heißt dann „ZUGFeRD-PDF neu erzeugen“; beim Mailversand reicht das PDF. Verschlüsselte PDFs (`PDF_SECURITY_ENCRYPTION`) gehen nicht, PDF/A verbietet das.
 
@@ -234,7 +237,7 @@ Die Tests brauchen kein Dolibarr. Der Ordner `tests/` ist nicht im Release-ZIP e
 ## Changelog
 
 ### in Arbeit
-- **Ausgang:** XRechnung 3.0 (CII) aus Kundenrechnungen, automatisch beim PDF, Anhang beim Mailversand, Kundenfelder E-Rechnung/Leitweg-ID/E-Mail, Einstellungsreiter *Ausgang*, Anzahlungs- und Schlussrechnungen, **ZUGFeRD** (PDF/A-3 mit eingebetteter XML, Profil EN 16931)
+- **Ausgang:** XRechnung 3.0 (CII) aus Kundenrechnungen, automatisch beim PDF, Anhang beim Mailversand, Kundenfelder E-Rechnung/Leitweg-ID/E-Mail, Einstellungsreiter *Ausgang*, Anzahlungs- und Schlussrechnungen, **ZUGFeRD** (PDF/A-3 mit eingebetteter XML, Profil EN 16931), Begründungstexte für 0 % (auch auf dem PDF), unterschriebener Servicebericht als Anlage in E-Rechnung und Mail
 
 ### v0.3.0
 - **Prüfhinweise** in der Detailansicht: Empfänger, Profil, Pflichtangaben, USt-ID-Format, IBAN-Prüfziffer, geänderte Bankverbindung gegenüber dem Lieferanten, Rechenfehler

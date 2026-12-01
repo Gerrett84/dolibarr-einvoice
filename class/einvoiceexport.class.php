@@ -28,6 +28,7 @@ class EInvoiceExport
 	const FIELD_FORMAT = 'einvoice_format';
 	const FIELD_LEITWEG = 'einvoice_leitweg';
 	const FIELD_EMAIL = 'einvoice_email';
+	const FIELD_REPORT = 'einvoice_report';
 
 	/** Dolibarr unit code -> UN/ECE Rec 20 */
 	const UNITS = array(
@@ -490,6 +491,21 @@ class EInvoiceExport
 			}
 		}
 
+		// Signed service reports of the linked interventions as supporting documents (BG-24)
+		$attachments = array();
+		if (self::wantsReport($soc)) {
+			$size = 0;
+			foreach (self::signedReports($db, $f) as $rep) {
+				$content = (string) file_get_contents($rep['path']);
+				$size += strlen($content);
+				$attachments[] = array('id' => $rep['ref'], 'name' => einvoice_t('EInvoiceOutReportName', 'Service report %s', $rep['ref']),
+					'filename' => $rep['file'], 'mime' => 'application/pdf', 'content' => $content);
+			}
+			if ($size > 10 * 1024 * 1024) {
+				$warn[] = einvoice_t('EInvoiceOutWarnReportSize', 'The attached service reports are larger than 10 MB, some portals refuse such e-invoices.');
+			}
+		}
+
 		$data = array(
 			'profile' => $profile,
 			'type_code' => $type,
@@ -501,6 +517,7 @@ class EInvoiceExport
 			'buyer_reference' => $buyerRef,
 			'order_reference' => (string) $f->ref_client,
 			'preceding' => array_values($preceding),
+			'attachments' => $attachments,
 			'delivery_date' => $delivery,
 			'period' => $period,
 			'seller' => $seller,
@@ -665,6 +682,53 @@ class EInvoiceExport
 			$r = $cat !== '' ? self::exemption($cat) : null;
 			if ($r && $r[0] !== '') {
 				$out[$cat] = $r[0];
+			}
+		}
+		return array_values($out);
+	}
+
+	/**
+	 * Attach the signed service report? Customer setting, else the module setting (default on).
+	 *
+	 * @param Societe|null $soc Customer
+	 * @return bool
+	 */
+	public static function wantsReport($soc)
+	{
+		$v = is_object($soc) ? (string) ($soc->array_options['options_'.self::FIELD_REPORT] ?? '') : '';
+		if ($v === 'yes' || $v === 'no') {
+			return $v === 'yes';
+		}
+		return (bool) getDolGlobalInt('EINVOICE_OUT_REPORT', 1);
+	}
+
+	/**
+	 * Signed service reports (<ref>_signed.pdf) of the interventions linked to an invoice.
+	 * Unsigned reports and defect reports (_maengel.pdf) are never taken.
+	 *
+	 * @param DoliDB  $db Database
+	 * @param Facture $f  Invoice
+	 * @return array<int,array{ref:string,file:string,path:string}>
+	 */
+	public static function signedReports($db, $f)
+	{
+		global $conf;
+		$out = array();
+		if (empty($f->id) || !isModEnabled('ficheinter')) {
+			return $out;
+		}
+		$sql = "SELECT fi.ref, fi.entity FROM ".MAIN_DB_PREFIX."element_element AS e";
+		$sql .= " JOIN ".MAIN_DB_PREFIX."fichinter AS fi ON (e.sourcetype = 'fichinter' AND fi.rowid = e.fk_source AND e.targettype = 'facture' AND e.fk_target = ".((int) $f->id).")";
+		$sql .= " OR (e.targettype = 'fichinter' AND fi.rowid = e.fk_target AND e.sourcetype = 'facture' AND e.fk_source = ".((int) $f->id).")";
+		$sql .= " ORDER BY fi.ref";
+		$res = $db->query($sql);
+		while ($res && ($o = $db->fetch_object($res))) {
+			$ref = dol_sanitizeFileName((string) $o->ref);
+			$dir = $conf->ficheinter->multidir_output[(int) $o->entity] ?? $conf->ficheinter->dir_output;
+			$file = $ref.'_signed.pdf';
+			$path = $dir.'/'.$ref.'/'.$file;
+			if ($ref !== '' && !isset($out[$ref]) && is_file($path)) {
+				$out[$ref] = array('ref' => (string) $o->ref, 'file' => $file, 'path' => $path);
 			}
 		}
 		return array_values($out);

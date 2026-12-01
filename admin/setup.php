@@ -157,6 +157,7 @@ if ($action === 'save_outgoing') {
 	foreach (array('AE', 'E', 'K', 'G', 'O') as $c) {
 		dolibarr_set_const($db, 'EINVOICE_OUT_REASON_'.$c, trim(GETPOST('EINVOICE_OUT_REASON_'.$c, 'alphanohtml')), 'chaine', 0, '', $conf->entity);
 	}
+	dolibarr_set_const($db, 'EINVOICE_OUT_REPORT', GETPOST('EINVOICE_OUT_REPORT', 'int') ? '1' : '0', 'chaine', 0, '', $conf->entity);
 	dolibarr_set_const($db, 'EINVOICE_OUT_PDF_REASON', GETPOST('EINVOICE_OUT_PDF_REASON', 'int') ? '1' : '0', 'chaine', 0, '', $conf->entity);
 	$mail = trim(GETPOST('EINVOICE_OUT_EMAIL', 'alphanohtml'));
 	if ($mail !== '' && !isValidEmail($mail)) {
@@ -284,6 +285,9 @@ if ($tab === 'connection') {
 	print '<tr class="liste_titre"><td>'.$langs->trans('Parameter').'</td><td>'.$langs->trans('Value').'</td></tr>';
 	print '<tr class="oddeven"><td class="titlefieldcreate">'.$langs->trans('EInvoiceOutDefault').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutDefaultHelp').'</span></td><td>';
 	print $form->selectarray('EINVOICE_OUT_DEFAULT', $outDefaults, getDolGlobalString('EINVOICE_OUT_DEFAULT', 'none'), 0, 0, 0, '', 0, 0, 0, '', 'minwidth200');
+	print '</td></tr>';
+	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutReport').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutReportHelp').'</span></td><td>';
+	print '<input type="checkbox" name="EINVOICE_OUT_REPORT" value="1"'.(getDolGlobalInt('EINVOICE_OUT_REPORT', 1) ? ' checked' : '').'>';
 	print '</td></tr>';
 	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutZeroVat').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutZeroVatHelp').'</span></td><td>';
 	if (isset($mysoc->tva_assuj) && (string) $mysoc->tva_assuj === '0') {

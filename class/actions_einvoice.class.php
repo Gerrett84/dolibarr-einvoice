@@ -138,13 +138,25 @@ class ActionsEInvoice
 		if ($f->fetch((int) $object->param['id']) <= 0) {
 			return 0;
 		}
+		$add = array();
 		$path = EInvoiceExport::filePath($f);
-		if (!is_file($path)) {
+		if (is_file($path)) {
+			$add[] = $path;
+		}
+		$f->fetch_thirdparty();
+		if (EInvoiceExport::wantsReport($f->thirdparty)) {
+			foreach (EInvoiceExport::signedReports($this->db, $f) as $rep) {
+				$add[] = $rep['path'];
+			}
+		}
+		if (!$add) {
 			return 0;
 		}
 		$init = isset($object->param['fileinit']) && is_array($object->param['fileinit']) ? $object->param['fileinit'] : array();
-		if (!in_array($path, $init, true)) {
-			$init[] = $path;
+		foreach ($add as $p) {
+			if (!in_array($p, $init, true)) {
+				$init[] = $p;
+			}
 		}
 		$object->param['fileinit'] = $init;
 		return 0;
