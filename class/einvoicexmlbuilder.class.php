@@ -46,7 +46,8 @@ class EInvoiceXmlBuilder
 	 *  buyer_reference   BT-10
 	 *  order_reference   BT-13, contract_reference BT-12
 	 *  preceding         list of ['number' => , 'date' => ] (BG-3)
-	 *  attachments       list of ['id', 'name', 'filename', 'mime', 'content' (raw bytes)] (BG-24, e.g. signed service report)
+	 *  attachments       list of ['id', 'name', 'filename', 'mime', 'content' (raw bytes, omitted for ZUGFeRD where
+	 *                    the file is embedded into the PDF)] (BG-24, e.g. signed service report)
 	 *  delivery_date     BT-72, period ['start' => , 'end' => ] (BG-14)
 	 *  seller / buyer    party arrays (see party())
 	 *  ship_to           ['name', 'address1', 'address2', 'zip', 'city', 'country'] or null
@@ -128,8 +129,10 @@ class EInvoiceXmlBuilder
 			if (!empty($a['name'])) {
 				$this->el('ram:Name', $a['name']);
 			}
-			$this->raw('<ram:AttachmentBinaryObject mimeCode="'.self::esc($a['mime']).'" filename="'.self::esc($a['filename']).'">'
-				.base64_encode($a['content']).'</ram:AttachmentBinaryObject>');
+			if (isset($a['content'])) {
+				$this->raw('<ram:AttachmentBinaryObject mimeCode="'.self::esc($a['mime']).'" filename="'.self::esc($a['filename']).'">'
+					.base64_encode($a['content']).'</ram:AttachmentBinaryObject>');
+			}
 			$this->close('ram:AdditionalReferencedDocument');
 		}
 		$this->close('ram:ApplicableHeaderTradeAgreement');

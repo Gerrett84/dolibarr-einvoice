@@ -28,7 +28,8 @@ class EInvoicePdf
 	 *
 	 * @param string $pdf  PDF content (PDF/A-3)
 	 * @param string $xml  CII invoice
-	 * @param array  $opts level (Factur-X conformance level, default 'EN 16931'), time (unix time of the file)
+	 * @param array  $opts level (Factur-X conformance level, default 'EN 16931'), time (unix time of the file),
+	 *                     files (further attachments: list of ['name', 'content', 'mime', 'desc'], AFRelationship /Supplement)
 	 * @return array{pdf:string,error:string}
 	 */
 	public static function embed($pdf, $xml, array $opts = array())
@@ -93,7 +94,27 @@ class EInvoicePdf
 		$streamId = $size + 1;
 		$cat = self::dict($catalog, strpos($catalog, '<<'));
 		$cat = preg_replace('#/AF\s*(\[[^\]]*\]|\d+\s+0\s+R)#', '', $cat);
-		$ef = '/EmbeddedFiles << /Names [ '.self::str(self::FILENAME).' '.$fileId.' 0 R ] >>';
+		// Further attachments (e.g. signed service report), visible in the attachment pane
+		$extra = array();
+		$next = $streamId + 1;
+		foreach (($opts['files'] ?? array()) as $x) {
+			$name = (string) ($x['name'] ?? '');
+			if ($name === '' || $name === self::FILENAME || !isset($x['content'])) {
+				continue;
+			}
+			$extra[$name] = array('spec' => $next, 'stream' => $next + 1) + $x;
+			$next += 2;
+		}
+		$tree = array(self::FILENAME => $fileId);
+		foreach ($extra as $name => $x) {
+			$tree[$name] = $x['spec'];
+		}
+		ksort($tree, SORT_STRING); // name tree keys must be sorted
+		$list = '';
+		foreach ($tree as $name => $n) {
+			$list .= self::str($name).' '.$n.' 0 R ';
+		}
+		$ef = '/EmbeddedFiles << /Names [ '.$list.'] >>';
 		$npos = strpos($cat, '/Names');
 		if ($npos !== false) {
 			$open = strpos($cat, '<<', $npos);
@@ -112,7 +133,7 @@ class EInvoicePdf
 		} else {
 			$cat = substr($cat, 0, -2).' /Names << '.$ef.' >> >>';
 		}
-		$cat = substr($cat, 0, -2).' /AF [ '.$fileId.' 0 R ] >>';
+		$cat = substr($cat, 0, -2).' /AF [ '.implode(' 0 R ', array_values($tree)).' 0 R ] >>';
 
 		// New objects
 		$date = self::pdfDate($time);
@@ -125,6 +146,17 @@ class EInvoicePdf
 		$objects[$streamId] = '<< /Type /EmbeddedFile /Subtype /text#2Fxml /Filter /FlateDecode /Length '.strlen($packed)
 			.' /Params << /Size '.strlen($raw).' /ModDate '.self::str($date).' /CheckSum <'.md5($raw).'> >> >>'
 			."\nstream\n".$packed."\nendstream";
+		foreach ($extra as $name => $x) {
+			$raw2 = (string) $x['content'];
+			$packed2 = gzcompress($raw2);
+			$mime = str_replace('/', '#2F', (string) ($x['mime'] ?? 'application/octet-stream'));
+			$objects[$x['spec']] = '<< /Type /Filespec /F '.self::str($name).' /UF '.self::str($name)
+				.' /Desc '.self::str((string) ($x['desc'] ?? $name)).' /AFRelationship /Supplement'
+				.' /EF << /F '.$x['stream'].' 0 R /UF '.$x['stream'].' 0 R >> >>';
+			$objects[$x['stream']] = '<< /Type /EmbeddedFile /Subtype /'.$mime.' /Filter /FlateDecode /Length '.strlen($packed2)
+				.' /Params << /Size '.strlen($raw2).' /ModDate '.self::str($date).' /CheckSum <'.md5($raw2).'> >> >>'
+				."\nstream\n".$packed2."\nendstream";
+		}
 		$objects[$metaId] = '<< /Type /Metadata /Subtype /XML /Length '.strlen($xmp).' >>'."\nstream\n".$xmp."\nendstream";
 		$objects[$rootId] = $cat;
 		ksort($objects);
@@ -143,7 +175,7 @@ class EInvoicePdf
 		foreach ($offsets as $n => $ofs) {
 			$out .= $n." 1\n".sprintf('%010d', $ofs)." 00000 n \n";
 		}
-		$out .= "trailer\n<< /Size ".($streamId + 1).' /Root '.$rootId.' 0 R'.($info !== '' ? ' /Info '.$info : '')
+		$out .= "trailer\n<< /Size ".$next.' /Root '.$rootId.' 0 R'.($info !== '' ? ' /Info '.$info : '')
 			.($id !== '' ? ' /ID '.$id : '').' /Prev '.$prevXref." >>\nstartxref\n".$xref."\n%%EOF\n";
 		return array('pdf' => $out, 'error' => '');
 	}
@@ -156,7 +188,8 @@ class EInvoicePdf
 	 */
 	public static function extract($pdf)
 	{
-		$pos = strrpos($pdf, '/Type /EmbeddedFile ');
+		// The XML is the one stream of type text/xml; further attachments are other types
+		$pos = strrpos($pdf, '/Type /EmbeddedFile /Subtype /text#2Fxml ');
 		if ($pos === false) {
 			return '';
 		}
