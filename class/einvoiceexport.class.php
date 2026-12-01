@@ -491,9 +491,10 @@ class EInvoiceExport
 			}
 		}
 
-		// Signed service reports of the linked interventions as supporting documents (BG-24)
+		// Public buyers (Leitweg-ID) get the XML through a portal, not by mail: the signed
+		// service report goes into the XML as supporting document (BG-24) for them only
 		$attachments = array();
-		if (self::wantsReport($soc)) {
+		if ($profile === 'xrechnung' && $leitweg !== '' && self::wantsReport($soc)) {
 			$size = 0;
 			foreach (self::signedReports($db, $f) as $rep) {
 				$content = (string) file_get_contents($rep['path']);
@@ -688,7 +689,7 @@ class EInvoiceExport
 	}
 
 	/**
-	 * Attach the signed service report? Customer setting, else the module setting (default on).
+	 * Attach the signed service report? Customer setting, else the module setting (default off).
 	 *
 	 * @param Societe|null $soc Customer
 	 * @return bool
@@ -699,7 +700,7 @@ class EInvoiceExport
 		if ($v === 'yes' || $v === 'no') {
 			return $v === 'yes';
 		}
-		return (bool) getDolGlobalInt('EINVOICE_OUT_REPORT', 1);
+		return (bool) getDolGlobalInt('EINVOICE_OUT_REPORT', 0);
 	}
 
 	/**

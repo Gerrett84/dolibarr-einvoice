@@ -287,7 +287,7 @@ if ($tab === 'connection') {
 	print $form->selectarray('EINVOICE_OUT_DEFAULT', $outDefaults, getDolGlobalString('EINVOICE_OUT_DEFAULT', 'none'), 0, 0, 0, '', 0, 0, 0, '', 'minwidth200');
 	print '</td></tr>';
 	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutReport').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutReportHelp').'</span></td><td>';
-	print '<input type="checkbox" name="EINVOICE_OUT_REPORT" value="1"'.(getDolGlobalInt('EINVOICE_OUT_REPORT', 1) ? ' checked' : '').'>';
+	print '<input type="checkbox" name="EINVOICE_OUT_REPORT" value="1"'.(getDolGlobalInt('EINVOICE_OUT_REPORT', 0) ? ' checked' : '').'>';
 	print '</td></tr>';
 	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutZeroVat').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutZeroVatHelp').'</span></td><td>';
 	if (isset($mysoc->tva_assuj) && (string) $mysoc->tva_assuj === '0') {

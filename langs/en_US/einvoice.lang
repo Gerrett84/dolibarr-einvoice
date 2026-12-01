@@ -252,11 +252,11 @@ EInvoiceOutReasons = Exemption reason texts for 0 %
 EInvoiceOutReasonsHelp = Shown in the e-invoice as exemption reason. Empty = default (grey). Notes such as the German § 48b EStG exemption certificate belong into the free text of invoices (Setup → Modules → Invoices), it is taken over as a note.
 EInvoiceOutPdfReason = Also print the reason below the totals of invoices, proposals and orders (only when there are 0 % lines with a reason)
 EInvoiceOutReport = Attach signed service report
-EInvoiceOutReportHelp = The signed service report of the linked interventions (…_signed.pdf, without defect report) is attached to the e-invoice and added to the invoice email. Can be changed per customer.
+EInvoiceOutReportHelp = The signed service report of the linked interventions (…_signed.pdf, without defect report) is added to the invoice email; for customers with a Leitweg-ID (portal, no email) it also goes into the XRechnung. Off by default, can be switched on per customer.
 EInvoiceOutReportName = Service report %s
 EInvoiceOutWarnReportSize = The attached service reports are larger than 10 MB, some portals refuse such e-invoices.
 EInvoiceOutFieldReport = Service report with invoice
-EInvoiceOutFieldReportHelp = Attach the signed service report to e-invoice and invoice email. Empty = default from the module settings
+EInvoiceOutFieldReportHelp = Attach the signed service report to the invoice email (with a Leitweg-ID also into the XRechnung). Empty = default from the module settings
 EInvoiceOutZeroSmallBusiness = Small business (§ 19 UStG) – company is not subject to VAT
 EInvoiceOutZeroNone = Not set (invoice is refused)
 EInvoiceOutZeroAE = Reverse charge (§ 13b UStG)
