@@ -284,7 +284,7 @@ if ($tab === 'connection') {
 	print '<table class="noborder centpercent">';
 	print '<tr class="liste_titre"><td>'.$langs->trans('Parameter').'</td><td>'.$langs->trans('Value').'</td></tr>';
 	print '<tr class="oddeven"><td class="titlefieldcreate">'.$langs->trans('EInvoiceOutDefault').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutDefaultHelp').'</span></td><td>';
-	print $form->selectarray('EINVOICE_OUT_DEFAULT', $outDefaults, getDolGlobalString('EINVOICE_OUT_DEFAULT', 'none'), 0, 0, 0, '', 0, 0, 0, '', 'minwidth200');
+	print $form->selectarray('EINVOICE_OUT_DEFAULT', $outDefaults, getDolGlobalString('EINVOICE_OUT_DEFAULT', 'zugferd'), 0, 0, 0, '', 0, 0, 0, '', 'minwidth200');
 	print '</td></tr>';
 	print '<tr class="oddeven"><td>'.$langs->trans('EInvoiceOutReport').'<br><span class="opacitymedium small">'.$langs->trans('EInvoiceOutReportHelp').'</span></td><td>';
 	print '<input type="checkbox" name="EINVOICE_OUT_REPORT" value="1"'.(getDolGlobalInt('EINVOICE_OUT_REPORT', 0) ? ' checked' : '').'>';

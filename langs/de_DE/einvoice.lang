@@ -269,7 +269,7 @@ EInvoiceOutEmail = Eigene E-Rechnungs-Adresse
 EInvoiceOutEmailHelp = Elektronische Adresse des Verkäufers in der XRechnung. Leer = E-Mail aus den Firmendaten
 EInvoiceOutFieldsHint = Beim Kunden gibt es dafür die Felder „E-Rechnung“, „Leitweg-ID“ und „E-Mail für E-Rechnungen“. Bei öffentlichen Auftraggebern die Leitweg-ID eintragen.
 EInvoiceOutFieldFormat = E-Rechnung
-EInvoiceOutFieldFormatHelp = Leer = Standard aus den Modul-Einstellungen
+EInvoiceOutFieldFormatHelp = Leer = Standard aus den Modul-Einstellungen (ab Werk ZUGFeRD)
 EInvoiceOutFmtXRechnung = XRechnung
 EInvoiceOutFmtZugferd = ZUGFeRD (PDF mit eingebetteter XML)
 EInvoiceOutFmtNone = Keine E-Rechnung

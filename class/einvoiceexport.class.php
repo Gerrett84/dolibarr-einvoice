@@ -50,7 +50,7 @@ class EInvoiceExport
 	{
 		$v = is_object($soc) && !empty($soc->array_options['options_'.self::FIELD_FORMAT]) ? $soc->array_options['options_'.self::FIELD_FORMAT] : '';
 		if ($v === '' || $v === 'default') {
-			$v = getDolGlobalString('EINVOICE_OUT_DEFAULT', 'none');
+			$v = getDolGlobalString('EINVOICE_OUT_DEFAULT', 'zugferd');
 		}
 		return in_array($v, array('xrechnung', 'zugferd'), true) ? $v : '';
 	}

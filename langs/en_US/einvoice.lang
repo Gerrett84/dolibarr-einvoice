@@ -269,7 +269,7 @@ EInvoiceOutEmail = Own e-invoice address
 EInvoiceOutEmailHelp = Seller electronic address in the XRechnung. Empty = email of the company setup
 EInvoiceOutFieldsHint = Customers have the fields "E-invoice", "Leitweg-ID" and "Email for e-invoices". Enter the Leitweg-ID for public authorities.
 EInvoiceOutFieldFormat = E-invoice
-EInvoiceOutFieldFormatHelp = Empty = default from the module settings
+EInvoiceOutFieldFormatHelp = Empty = default from the module settings (factory default ZUGFeRD)
 EInvoiceOutFmtXRechnung = XRechnung
 EInvoiceOutFmtZugferd = ZUGFeRD (PDF with embedded XML)
 EInvoiceOutFmtNone = No e-invoice

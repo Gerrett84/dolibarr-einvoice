@@ -128,7 +128,7 @@ Noch nicht automatisch übernommen werden Rechnungen in **Fremdwährung** (Hinwe
 - **Servicebericht:** Ist die Option eingeschaltet (Reiter *Ausgang* oder pro Kunde, Standard **aus**) und ein verknüpfter Serviceauftrag **unterschrieben** (`<Ref>_signed.pdf`), hängt das Mailformular der Rechnung den Bericht automatisch an (bei Vorlagen mit „Dateien anhängen“). Bei Kunden mit **Leitweg-ID** – die die XRechnung über ein Portal bekommen, nicht per Mail – kommt er zusätzlich als rechnungsbegründende Unterlage (BG-24, Typ 916) in die XML. Nicht unterschriebene Berichte und Mängelberichte (`_maengel.pdf`) nie.
 - **Begründung bei 0 %** (z. B. § 13b) steht automatisch unter den Summen von Rechnung, Angebot und Auftrag – derselbe Text wie in der E-Rechnung.
 
-**Kundenfelder** (Reiter des Kunden): *E-Rechnung* (leer = Standard, XRechnung, keine), *Leitweg-ID*, *E-Mail für E-Rechnungen*, *Servicebericht an Rechnung* (leer = Standard).
+**Kundenfelder** (Reiter des Kunden): *E-Rechnung* (leer = Standard aus den Einstellungen, ab Werk ZUGFeRD; XRechnung, ZUGFeRD, keine), *Leitweg-ID*, *E-Mail für E-Rechnungen*, *Servicebericht an Rechnung* (leer = Standard).
 
 **ZUGFeRD:** Steht beim Kunden „E-Rechnung = ZUGFeRD“, schreibt Dolibarr das Rechnungs-PDF als **PDF/A-3** (nur für diese PDFs, die globale Einstellung `PDF_USE_A` bleibt unberührt) und das Modul bettet die E-Rechnung als `factur-x.xml` ein (Profil EN 16931, `AFRelationship /Alternative`, Factur-X-XMP). Die Einbettung ist ein Nachtrag am Dateiende, das von Dolibarr erzeugte PDF bleibt Byte für Byte erhalten. Geprüft mit Mustang 2.26 / veraPDF: PDF/A-3b konform, XML EN 16931 gültig. Der Knopf auf der Rechnung heißt dann „ZUGFeRD-PDF neu erzeugen“; beim Mailversand reicht das PDF. Verschlüsselte PDFs (`PDF_SECURITY_ENCRYPTION`) gehen nicht, PDF/A verbietet das.
 
@@ -162,7 +162,7 @@ Erreichbar über *Start → Einstellungen → Module → E-Rechnung* (Zahnrad), 
 - *Automatischer Abruf* an/aus und Intervall
 
 **Reiter „Ausgang (XRechnung)“**
-- *Standard für Kunden ohne eigene Angabe*: XRechnung, ZUGFeRD oder keine
+- *Standard für Kunden ohne eigene Angabe*: XRechnung, ZUGFeRD (ab Werk) oder keine – gilt auch für neu angelegte Kunden, solange dort *E-Rechnung* leer bleibt
 - *Unterschriebenen Servicebericht anhängen* (Standard aus, pro Kunde abweichend)
 - *Steuergrund für 0 %* (nicht bei Kleinunternehmern, dort immer § 19)
 - *Begründungstexte für 0 %* je Steuergrund (leer = Vorgabe) und ob sie auch unter die Summen von Rechnung, Angebot und Auftrag gedruckt werden
