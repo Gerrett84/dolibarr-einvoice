@@ -1,7 +1,7 @@
 # E-Invoice module – Deutsch
 Module500220Name = E-Rechnung
-Module500220Desc = E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) aus einem Postfach abrufen
-Module500220DescLong = Holt eingehende E-Rechnungen aus einem Postfach (Microsoft 365 über Graph oder beliebiger IMAP-Server), erkennt XRechnung (CII/UBL) und ZUGFeRD/Factur-X und erstellt daraus Lieferantenrechnungen.
+Module500220Desc = E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) aus einem Postfach abrufen und für Kundenrechnungen erzeugen
+Module500220DescLong = Holt eingehende E-Rechnungen aus einem Postfach (Microsoft 365 über Graph oder beliebiger IMAP-Server), erkennt XRechnung (CII/UBL) und ZUGFeRD/Factur-X und erstellt daraus Lieferantenrechnungen. Erzeugt für eigene Kundenrechnungen XRechnung oder ZUGFeRD.
 EInvoiceFetchCronComment = Holt E-Rechnungen aus dem eingestellten Postfach
 Permission500221 = Eingegangene E-Rechnungen ansehen
 Permission500222 = E-Rechnungen abrufen, hochladen und bearbeiten

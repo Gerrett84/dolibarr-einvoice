@@ -1,6 +1,6 @@
 # Dolibarr E-Rechnung (einvoice)
 
-**Version 0.3.0** | Eingehende E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) automatisch aus dem Postfach holen, prüfen und als Lieferantenrechnung übernehmen
+**Version 0.4.0** | Eingehende E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) automatisch aus dem Postfach holen, prüfen und als Lieferantenrechnung übernehmen – und für eigene Kundenrechnungen XRechnung oder ZUGFeRD erzeugen
 
 [![Dolibarr](https://img.shields.io/badge/Dolibarr-18.0%2B-blue.svg)](https://www.dolibarr.org)
 [![License](https://img.shields.io/badge/license-GPL--3.0-green.svg)](LICENSE)
@@ -14,7 +14,7 @@
 - [So läuft es ab](#so-läuft-es-ab)
 - [Funktionen](#funktionen)
 - [Unterstützte Rechnungsarten](#unterstützte-rechnungsarten)
-- [Ausgang: XRechnung erzeugen](#ausgang-xrechnung-erzeugen)
+- [Ausgang: XRechnung und ZUGFeRD erzeugen](#ausgang-xrechnung-und-zugferd-erzeugen)
 - [Installation](#installation)
 - [Einstellungen](#einstellungen)
 - [Microsoft 365 einrichten](#microsoft-365-einrichten)
@@ -113,9 +113,7 @@ Geprüft gegen die [KoSIT-XRechnung-Testsuite](https://github.com/itplr-kosit/xr
 
 Noch nicht automatisch übernommen werden Rechnungen in **Fremdwährung** (Hinweis in der Ansicht).
 
-## Ausgang: XRechnung erzeugen
-
-> In Arbeit (noch nicht released).
+## Ausgang: XRechnung und ZUGFeRD erzeugen
 
 - Aus einer **freigegebenen Kundenrechnung** entsteht eine **XRechnung 3.0 (CII)** als `<Rechnungsnummer>-xrechnung.xml` neben dem PDF.
 - **Automatisch**, wenn beim Kunden *E-Rechnung = XRechnung* gewählt ist (oder als Standard in den Einstellungen): bei jedem Erzeugen des PDFs, also auch direkt bei der Freigabe. Von Hand über den Knopf **XRechnung erzeugen** auf der Rechnung.
@@ -134,7 +132,9 @@ Noch nicht automatisch übernommen werden Rechnungen in **Fremdwährung** (Hinwe
 
 **ZUGFeRD:** Steht beim Kunden „E-Rechnung = ZUGFeRD“, schreibt Dolibarr das Rechnungs-PDF als **PDF/A-3** (nur für diese PDFs, die globale Einstellung `PDF_USE_A` bleibt unberührt) und das Modul bettet die E-Rechnung als `factur-x.xml` ein (Profil EN 16931, `AFRelationship /Alternative`, Factur-X-XMP). Die Einbettung ist ein Nachtrag am Dateiende, das von Dolibarr erzeugte PDF bleibt Byte für Byte erhalten. Geprüft mit Mustang 2.26 / veraPDF: PDF/A-3b konform, XML EN 16931 gültig. Der Knopf auf der Rechnung heißt dann „ZUGFeRD-PDF neu erzeugen“; beim Mailversand reicht das PDF. Verschlüsselte PDFs (`PDF_SECURITY_ENCRYPTION`) gehen nicht, PDF/A verbietet das.
 
-**Einstellungen → Reiter „Ausgang (XRechnung)“:** Standard für Kunden ohne Angabe, Steuergrund für 0-%-Positionen (z. B. § 13b), eigene E-Rechnungs-Adresse.
+**Einstellungen → Reiter „Ausgang (XRechnung)“:** siehe [Einstellungen](#einstellungen).
+
+**Verschiedene Steuergründe auf einer Rechnung:** Unter *Einstellungen → Wörterbücher → MwSt.-Sätze* einen weiteren 0-%-Satz mit **Code** anlegen (z. B. `AE` für § 13b) und ihn an der Position wählen. Der Code der Position hat Vorrang vor dem Standard-Steuergrund. Hinweise wie die Freistellungsbescheinigung nach § 48b EStG gehören in den freien Text der Rechnungen (*Einstellungen → Module → Rechnungen*); er wird als Bemerkung in die E-Rechnung übernommen.
 
 Getestet mit dem offiziellen **KoSIT-Validator** (XRechnung 3.0.2) – siehe [Tests](#tests).
 
@@ -160,6 +160,13 @@ Erreichbar über *Start → Einstellungen → Module → E-Rechnung* (Zahnrad), 
 - Verhalten nach dem Abruf, getrennt für Mails mit und ohne E-Rechnung
 - *Auch PDFs ohne E-Rechnung übernehmen*
 - *Automatischer Abruf* an/aus und Intervall
+
+**Reiter „Ausgang (XRechnung)“**
+- *Standard für Kunden ohne eigene Angabe*: XRechnung, ZUGFeRD oder keine
+- *Unterschriebenen Servicebericht anhängen* (Standard aus, pro Kunde abweichend)
+- *Steuergrund für 0 %* (nicht bei Kleinunternehmern, dort immer § 19)
+- *Begründungstexte für 0 %* je Steuergrund (leer = Vorgabe) und ob sie auch unter die Summen von Rechnung, Angebot und Auftrag gedruckt werden
+- *Eigene E-Rechnungs-Adresse* (leer = Firmen-E-Mail)
 
 ## Microsoft 365 einrichten
 
@@ -236,8 +243,16 @@ Die Tests brauchen kein Dolibarr. Der Ordner `tests/` ist nicht im Release-ZIP e
 
 ## Changelog
 
-### in Arbeit
-- **Ausgang:** XRechnung 3.0 (CII) aus Kundenrechnungen, automatisch beim PDF, Anhang beim Mailversand, Kundenfelder E-Rechnung/Leitweg-ID/E-Mail, Einstellungsreiter *Ausgang*, Anzahlungs- und Schlussrechnungen, **ZUGFeRD** (PDF/A-3 mit eingebetteter XML, Profil EN 16931), Begründungstexte für 0 % (auch auf dem PDF), unterschriebener Servicebericht in der Rechnungsmail (bei Leitweg-ID auch in der XRechnung)
+### v0.4.0
+- **Neu: Ausgang.** Aus freigegebenen Kundenrechnungen entsteht eine **XRechnung 3.0 (CII)** neben dem PDF oder ein **ZUGFeRD-PDF** (PDF/A-3 mit eingebetteter XML, Profil EN 16931) – automatisch beim Erzeugen des PDFs oder per Knopf auf der Rechnung; beim Mailversand wird die XML angehängt
+- Kundenfelder *E-Rechnung* (XRechnung / ZUGFeRD / keine / Standard), *Leitweg-ID*, *E-Mail für E-Rechnungen*, *Servicebericht an Rechnung*; neuer Einstellungsreiter *Ausgang*
+- Rechnung, Korrekturrechnung, Gutschrift, **Anzahlungsrechnung** (326) und **Schlussrechnung** mit verrechneter Anzahlung als Minusposition und Rechnungsbezug
+- **0 %:** § 13b (AE), § 19 (E), innergemeinschaftlich, Ausfuhr, nicht steuerbar – Standard im Reiter *Ausgang* oder pro Position über einen MwSt.-Satz mit Code; Begründungstexte anpassbar und automatisch unter den Summen von Rechnung, Angebot und Auftrag
+- Freier Rechnungstext (z. B. § 48b EStG) und öffentliche Notiz als Bemerkung in der E-Rechnung; Leistungsdatum aus dem verknüpften Serviceauftrag
+- **Unterschriebener Servicebericht** (optional, Standard aus) automatisch in der Rechnungsmail, bei Kunden mit Leitweg-ID zusätzlich in der XRechnung; nie unsignierte Berichte oder Mängelberichte
+- Vor dem Erzeugen werden die Pflichtangaben geprüft; Fehler erscheinen als Meldung statt als ungültige Datei
+- Geprüft mit dem KoSIT-Validator (XRechnung 3.0.2) und Mustang / veraPDF (PDF/A-3b, EN 16931)
+- Fix: Rechnung auf Entwurf zurücksetzen ergab eine weiße Seite
 
 ### v0.3.0
 - **Prüfhinweise** in der Detailansicht: Empfänger, Profil, Pflichtangaben, USt-ID-Format, IBAN-Prüfziffer, geänderte Bankverbindung gegenüber dem Lieferanten, Rechenfehler

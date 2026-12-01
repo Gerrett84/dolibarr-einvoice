@@ -1,7 +1,7 @@
 # E-Invoice module – English
 Module500220Name = E-Invoice
-Module500220Desc = Fetch e-invoices (XRechnung, ZUGFeRD/Factur-X) from a mailbox
-Module500220DescLong = Fetches incoming e-invoices from a mailbox (Microsoft 365 via Graph or any IMAP server), detects XRechnung (CII/UBL) and ZUGFeRD/Factur-X and creates supplier invoices from them.
+Module500220Desc = Fetch e-invoices (XRechnung, ZUGFeRD/Factur-X) from a mailbox and create them for customer invoices
+Module500220DescLong = Fetches incoming e-invoices from a mailbox (Microsoft 365 via Graph or any IMAP server), detects XRechnung (CII/UBL) and ZUGFeRD/Factur-X and creates supplier invoices from them. Creates XRechnung or ZUGFeRD for your own customer invoices.
 EInvoiceFetchCronComment = Fetches e-invoices from the configured mailbox
 Permission500221 = View received e-invoices
 Permission500222 = Fetch, upload and manage e-invoices
