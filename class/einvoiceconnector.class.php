@@ -54,7 +54,7 @@ abstract class EInvoiceConnector
 			$c->clientId = getDolGlobalString('EINVOICE_CLIENT_ID');
 			$c->clientSecret = getDolGlobalString('EINVOICE_CLIENT_SECRET');
 			$c->mailbox = getDolGlobalString('EINVOICE_MAILBOX');
-		} elseif ($type === 'imap_oauth' || $type === 'imap_password') {
+		} elseif ($type === 'imap_oauth' || $type === 'imap_password' || $type === 'imap_user') {
 			require_once __DIR__.'/einvoiceconnectorimap.class.php';
 			$c = new EInvoiceConnectorImap();
 			$c->host = getDolGlobalString('EINVOICE_IMAP_HOST', 'outlook.office365.com');
@@ -62,7 +62,14 @@ abstract class EInvoiceConnector
 			$c->security = getDolGlobalString('EINVOICE_IMAP_SECURITY', 'ssl');
 			$c->mailbox = getDolGlobalString('EINVOICE_MAILBOX');
 			$c->trashFolder = getDolGlobalString('EINVOICE_IMAP_TRASH');
-			if ($type === 'imap_oauth') {
+			if ($type === 'imap_user') {
+				// Signed in as the user through Dolibarr's OAuth module (delegated, no admin needed)
+				$c->authMode = 'dolibarr_oauth';
+				$c->oauthService = getDolGlobalString('EINVOICE_OAUTH_SERVICE');
+				$c->host = 'outlook.office365.com';
+				$c->port = 993;
+				$c->security = 'ssl';
+			} elseif ($type === 'imap_oauth') {
 				$c->authMode = 'oauth';
 				$c->tenant = getDolGlobalString('EINVOICE_TENANT_ID');
 				$c->clientId = getDolGlobalString('EINVOICE_CLIENT_ID');
@@ -172,6 +179,78 @@ abstract class EInvoiceConnector
 			return false;
 		}
 		return $json['access_token'];
+	}
+
+	/**
+	 * Access token of a service set up in Dolibarr's OAuth module (Setup > OAuth), refreshed when it expires.
+	 * Same steps as Dolibarr's own mail sending with XOAUTH2 (CMailFile).
+	 *
+	 * @param string $serviceKey Key as stored in the setup, e.g. 'MICROSOFT' or 'MICROSOFT-Rechnung'
+	 * @return string|false Access token
+	 */
+	protected function getDolibarrOAuthToken($serviceKey)
+	{
+		global $db, $conf;
+
+		if ($serviceKey === '' || getDolGlobalString('OAUTH_'.$serviceKey.'_ID') === '') {
+			$this->error = einvoice_t('EInvoiceErrOauthService', 'No OAuth service selected or it is not set up (Setup > OAuth)');
+			return false;
+		}
+		require_once DOL_DOCUMENT_ROOT.'/core/lib/oauth.lib.php';
+		require_once DOL_DOCUMENT_ROOT.'/includes/OAuth/bootstrap.php';
+
+		$provider = '';
+		if (strpos($serviceKey, '-') !== false) {
+			$provider = preg_replace('/^.*?-/', '', $serviceKey);
+		}
+		$base = strtoupper(preg_replace('/-.*$/', '', $serviceKey));
+		$supported = getSupportedOauth2Array();
+		$callback = empty($supported['OAUTH_'.$base.'_NAME']['callbackfile']) ? 'Unknown' : $supported['OAUTH_'.$base.'_NAME']['callbackfile'];
+		$serviceName = ucfirst(strtolower($callback)).($provider !== '' ? '-'.$provider : '');
+		$tenant = getDolGlobalString('OAUTH_'.strtoupper($callback).($provider !== '' ? '-'.$provider : '').'_TENANT');
+
+		try {
+			$storage = new \OAuth\Common\Storage\DoliStorage($db, $conf, $provider, $tenant);
+			$token = $storage->retrieveAccessToken($serviceName);
+			$eol = $token->getEndOfLife();
+			if ($eol !== -9002 && $eol !== -9001 && time() > $eol - 60) {
+				$refresh = $token->getRefreshToken();
+				if (empty($refresh)) {
+					$this->error = einvoice_t('EInvoiceErrOauthExpired', 'The sign-in has expired. Sign in again under Setup > OAuth > Generate token.');
+					return false;
+				}
+				$credentials = new \OAuth\Common\Consumer\Credentials(
+					getDolGlobalString('OAUTH_'.$serviceKey.'_ID'),
+					getDolGlobalString('OAUTH_'.$serviceKey.'_SECRET'),
+					getDolGlobalString('OAUTH_'.$serviceKey.'_URLCALLBACK')
+				);
+				$scopes = array();
+				if (getDolGlobalString('OAUTH_'.$serviceKey.'_SCOPE') !== '') {
+					$scopes = preg_split('/\s*,\s*/', getDolGlobalString('OAUTH_'.$serviceKey.'_SCOPE'));
+				}
+				$factory = new \OAuth\ServiceFactory();
+				$factory->setHttpClient(new \OAuth\Common\Http\Client\CurlClient());
+				$service = $factory->createService(preg_replace('/-.*$/', '', $serviceName), $credentials, $storage, $scopes);
+				if (!($service instanceof \OAuth\OAuth2\Service\AbstractService)) {
+					$this->error = einvoice_t('EInvoiceErrOauthService', 'No OAuth service selected or it is not set up (Setup > OAuth)');
+					return false;
+				}
+				$token = $service->refreshAccessToken($token);
+				if (empty($token->getRefreshToken())) {
+					$token->setRefreshToken($refresh);
+				}
+				$storage->storeAccessToken($serviceName, $token);
+			}
+			$access = $token->getAccessToken();
+		} catch (Exception $e) {
+			$this->error = einvoice_t('EInvoiceErrOauthToken', 'No valid sign-in found for this OAuth service: %s', $e->getMessage());
+			return false;
+		}
+		if (empty($access)) {
+			$this->error = einvoice_t('EInvoiceErrOauthToken', 'No valid sign-in found for this OAuth service: %s', 'empty token');
+			return false;
+		}
+		return $access;
 	}
 
 	/**

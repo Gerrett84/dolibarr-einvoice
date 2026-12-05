@@ -28,8 +28,7 @@ if (!$srv) {
 	exit(1);
 }
 file_put_contents($log, '');
-$c = stream_socket_accept($srv, 30);
-fwrite($c, "* OK fake IMAP ready\r\n");
+$connections = isset($argv[3]) ? max(1, (int) $argv[3]) : 1;
 
 /**
  * @param resource $c   Socket
@@ -40,6 +39,13 @@ function out($c, $s)
 {
 	fwrite($c, $s);
 }
+
+for ($conn = 0; $conn < $connections; $conn++) {
+$c = stream_socket_accept($srv, 30);
+if (!$c) {
+	break;
+}
+fwrite($c, "* OK fake IMAP ready\r\n");
 
 while (($line = fgets($c)) !== false) {
 	file_put_contents($log, $line, FILE_APPEND);
@@ -52,6 +58,14 @@ while (($line = fgets($c)) !== false) {
 
 	if (preg_match('/^LOGIN "user@example\.com" "p\\\\"w"$/', $cmd)) {
 		out($c, "$tag OK LOGIN completed\r\n");
+	} elseif (stripos($cmd, 'AUTHENTICATE XOAUTH2 ') === 0) {
+		// Accepts only the test token of tests/run_oauth_test.php
+		$sasl = base64_decode(substr($cmd, 21));
+		if ($sasl === "user=user@example.com\x01auth=Bearer TESTTOKEN\x01\x01") {
+			out($c, "$tag OK AUTHENTICATE completed\r\n");
+		} else {
+			out($c, "$tag NO AUTHENTICATE failed\r\n");
+		}
 	} elseif (stripos($cmd, 'LOGIN') === 0) {
 		out($c, "$tag NO LOGIN failed\r\n");
 	} elseif ($cmd === 'CAPABILITY') {
@@ -96,3 +110,4 @@ while (($line = fgets($c)) !== false) {
 	}
 }
 fclose($c);
+}

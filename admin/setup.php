@@ -47,6 +47,7 @@ if (!in_array($tab, array('connection', 'processing', 'outgoing'), true)) {
 
 $connTypes = array(
 	'' => $langs->trans('EInvoiceConnNone'),
+	'imap_user' => $langs->trans('EInvoiceConnImapUser'),
 	'graph' => $langs->trans('EInvoiceConnGraph'),
 	'imap_oauth' => $langs->trans('EInvoiceConnImapOauth'),
 	'imap_password' => $langs->trans('EInvoiceConnImapPassword'),
@@ -73,7 +74,7 @@ if ($action === 'save_connection') {
 	dolibarr_set_const($db, 'EINVOICE_CONN_TYPE', $type, 'chaine', 0, '', $conf->entity);
 	foreach (array('EINVOICE_MAILBOX' => 'alphanohtml', 'EINVOICE_TENANT_ID' => 'alphanohtml', 'EINVOICE_CLIENT_ID' => 'alphanohtml',
 		'EINVOICE_IMAP_HOST' => 'alphanohtml', 'EINVOICE_IMAP_LOGIN' => 'alphanohtml', 'EINVOICE_SOURCE_FOLDER' => 'alphanohtml',
-		'EINVOICE_IMAP_TRASH' => 'alphanohtml') as $k => $check) {
+		'EINVOICE_IMAP_TRASH' => 'alphanohtml', 'EINVOICE_OAUTH_SERVICE' => 'alphanohtml') as $k => $check) {
 		if (GETPOSTISSET($k)) {
 			dolibarr_set_const($db, $k, trim(GETPOST($k, $check)), 'chaine', 0, '', $conf->entity);
 		}
@@ -219,9 +220,29 @@ if ($tab === 'connection') {
 		return getDolGlobalString($k) !== '' ? $langs->trans('EInvoiceSecretStored') : '';
 	};
 
+	// OAuth services set up in Dolibarr's OAuth module (same list as Setup > E-mails)
+	$oauthServices = array('' => '');
+	foreach ($conf->global as $k => $v) {
+		if (!empty($v) && preg_match('/^OAUTH_(MICROSOFT[A-Z0-9]*(?:-.*)?)_ID$/', $k, $m)) {
+			$label = strpos($m[1], '-') !== false ? preg_replace('/^.*?-/', '', $m[1]) : $langs->trans('NoName');
+			$oauthServices[$m[1]] = $label.' ('.ucfirst(strtolower(preg_replace('/-.*$/', '', $m[1]))).')';
+		}
+	}
+	$oauthHelp = $langs->trans('EInvoiceOauthServiceHelp')
+		.' <a href="'.DOL_URL_ROOT.'/admin/oauth.php">'.$langs->trans('EInvoiceOauthSetupLink').'</a>'
+		.' · <a href="'.DOL_URL_ROOT.'/admin/oauthlogintokens.php">'.$langs->trans('EInvoiceOauthTokenLink').'</a>';
+	if (!isModEnabled('oauth')) {
+		$oauthField = '<span class="warning">'.$langs->trans('EInvoiceOauthModuleOff').'</span>';
+	} elseif (count($oauthServices) < 2) {
+		$oauthField = '<span class="warning">'.$langs->trans('EInvoiceOauthNoService').'</span>';
+	} else {
+		$oauthField = $form->selectarray('EINVOICE_OAUTH_SERVICE', $oauthServices, getDolGlobalString('EINVOICE_OAUTH_SERVICE'), 0, 0, 0, '', 0, 0, 0, '', 'minwidth300');
+	}
+
 	$rows = array(
 		array('EINVOICE_CONN_TYPE', 'all', $langs->trans('EInvoiceConnType'), $form->selectarray('EINVOICE_CONN_TYPE', $connTypes, $type, 0, 0, 0, '', 0, 0, 0, '', 'minwidth300', 1), ''),
-		array('EINVOICE_MAILBOX', 'graph imap_oauth imap_password', $langs->trans('EInvoiceMailbox'), '<input type="email" class="minwidth300" name="EINVOICE_MAILBOX" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_MAILBOX')).'" placeholder="rechnung@example.com">', ''),
+		array('EINVOICE_OAUTH_SERVICE', 'imap_user', $langs->trans('EInvoiceOauthService'), $oauthField, $oauthHelp),
+		array('EINVOICE_MAILBOX', 'graph imap_oauth imap_password imap_user', $langs->trans('EInvoiceMailbox'), '<input type="email" class="minwidth300" name="EINVOICE_MAILBOX" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_MAILBOX')).'" placeholder="rechnung@example.com">', ''),
 		array('EINVOICE_TENANT_ID', 'graph imap_oauth', $langs->trans('EInvoiceTenantId'), '<input type="text" class="minwidth300" name="EINVOICE_TENANT_ID" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_TENANT_ID')).'" placeholder="contoso.onmicrosoft.com / GUID">', $langs->trans('EInvoiceTenantIdHelp')),
 		array('EINVOICE_CLIENT_ID', 'graph imap_oauth', $langs->trans('EInvoiceClientId'), '<input type="text" class="minwidth300" name="EINVOICE_CLIENT_ID" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_CLIENT_ID')).'">', ''),
 		array('EINVOICE_CLIENT_SECRET', 'graph imap_oauth', $langs->trans('EInvoiceClientSecret'), '<input type="password" class="minwidth300" name="EINVOICE_CLIENT_SECRET" value="" autocomplete="new-password" placeholder="'.dol_escape_htmltag($secretSet('EINVOICE_CLIENT_SECRET')).'">', $langs->trans('EInvoiceSecretHelp')),
@@ -230,8 +251,8 @@ if ($tab === 'connection') {
 			.$form->selectarray('EINVOICE_IMAP_SECURITY', array('ssl' => 'SSL/TLS', 'starttls' => 'STARTTLS'), getDolGlobalString('EINVOICE_IMAP_SECURITY', 'ssl')), ''),
 		array('EINVOICE_IMAP_LOGIN', 'imap_password', $langs->trans('Login'), '<input type="text" class="minwidth300" name="EINVOICE_IMAP_LOGIN" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_IMAP_LOGIN')).'" placeholder="'.dol_escape_htmltag($langs->trans('EInvoiceLoginDefault')).'">', ''),
 		array('EINVOICE_IMAP_PASSWORD', 'imap_password', $langs->trans('Password'), '<input type="password" class="minwidth300" name="EINVOICE_IMAP_PASSWORD" value="" autocomplete="new-password" placeholder="'.dol_escape_htmltag($secretSet('EINVOICE_IMAP_PASSWORD')).'">', $langs->trans('EInvoiceSecretHelp')),
-		array('EINVOICE_SOURCE_FOLDER', 'graph imap_oauth imap_password', $langs->trans('EInvoiceSourceFolder'), '<input type="text" class="minwidth300" name="EINVOICE_SOURCE_FOLDER" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_SOURCE_FOLDER')).'" placeholder="Inbox">', $langs->trans('EInvoiceSourceFolderHelp')),
-		array('EINVOICE_IMAP_TRASH', 'imap_oauth imap_password', $langs->trans('EInvoiceTrashFolder'), '<input type="text" class="minwidth300" name="EINVOICE_IMAP_TRASH" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_IMAP_TRASH')).'" placeholder="'.dol_escape_htmltag($langs->trans('EInvoiceAutoDetect')).'">', ''),
+		array('EINVOICE_SOURCE_FOLDER', 'graph imap_oauth imap_password imap_user', $langs->trans('EInvoiceSourceFolder'), '<input type="text" class="minwidth300" name="EINVOICE_SOURCE_FOLDER" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_SOURCE_FOLDER')).'" placeholder="Inbox">', $langs->trans('EInvoiceSourceFolderHelp')),
+		array('EINVOICE_IMAP_TRASH', 'imap_oauth imap_password imap_user', $langs->trans('EInvoiceTrashFolder'), '<input type="text" class="minwidth300" name="EINVOICE_IMAP_TRASH" value="'.dol_escape_htmltag(getDolGlobalString('EINVOICE_IMAP_TRASH')).'" placeholder="'.dol_escape_htmltag($langs->trans('EInvoiceAutoDetect')).'">', ''),
 	);
 	foreach ($rows as $r) {
 		print '<tr class="oddeven einvoice-row" data-for="'.$r[1].'"><td class="titlefieldcreate">'.$r[2];

@@ -43,6 +43,8 @@ class EInvoiceConnectorImap extends EInvoiceConnector
 	public $clientSecret = '';
 	/** @var string Trash folder ('' = detect) */
 	public $trashFolder = '';
+	/** @var string OAuth service key of Dolibarr's OAuth module (authMode 'dolibarr_oauth') */
+	public $oauthService = '';
 
 	/** @var resource|null */
 	private $sock = null;
@@ -64,6 +66,16 @@ class EInvoiceConnectorImap extends EInvoiceConnector
 	public function connect()
 	{
 		$this->close();
+		// Token first: no connection to the server when the sign-in is missing or expired
+		$token = '';
+		if ($this->authMode === 'dolibarr_oauth') {
+			$token = $this->getDolibarrOAuthToken($this->oauthService);
+		} elseif ($this->authMode === 'oauth') {
+			$token = $this->getClientCredentialsToken($this->tenant, $this->clientId, $this->clientSecret, 'https://outlook.office365.com/.default');
+		}
+		if ($token === false) {
+			return false;
+		}
 		$remote = ($this->security === 'ssl' ? 'ssl://' : 'tcp://').$this->host.':'.((int) $this->port);
 		$ctx = stream_context_create(array('ssl' => array('verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true, 'peer_name' => $this->host)));
 		$errno = 0;
@@ -92,12 +104,7 @@ class EInvoiceConnectorImap extends EInvoiceConnector
 			}
 		}
 
-		if ($this->authMode === 'oauth') {
-			$token = $this->getClientCredentialsToken($this->tenant, $this->clientId, $this->clientSecret, 'https://outlook.office365.com/.default');
-			if ($token === false) {
-				$this->close();
-				return false;
-			}
+		if ($this->authMode === 'oauth' || $this->authMode === 'dolibarr_oauth') {
 			$sasl = base64_encode('user='.$this->mailbox."\x01auth=Bearer ".$token."\x01\x01");
 			$r = $this->command('AUTHENTICATE XOAUTH2 '.$sasl, true);
 		} else {
