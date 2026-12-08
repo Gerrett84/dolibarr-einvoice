@@ -1,6 +1,6 @@
 # Dolibarr E-Rechnung (einvoice)
 
-**Version 0.4.1** | Eingehende E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) automatisch aus dem Postfach holen, prüfen und als Lieferantenrechnung übernehmen – und für eigene Kundenrechnungen XRechnung oder ZUGFeRD erzeugen
+**Version 0.4.2** | Eingehende E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) automatisch aus dem Postfach holen, prüfen und als Lieferantenrechnung übernehmen – und für eigene Kundenrechnungen XRechnung oder ZUGFeRD erzeugen
 
 [![Dolibarr](https://img.shields.io/badge/Dolibarr-18.0%2B-blue.svg)](https://www.dolibarr.org)
 [![License](https://img.shields.io/badge/license-GPL--3.0-green.svg)](LICENSE)
@@ -37,7 +37,8 @@
 ## Funktionen
 
 ### Abruf aus dem Postfach
-- **Microsoft 365 über Microsoft Graph** (empfohlen): App-Registrierung mit Anwendungsrecht, per Exchange-RBAC auf **nur ein Postfach** beschränkt
+- **Microsoft 365 – Anmeldung als Benutzer** (ohne Administrator): einmalige Microsoft-Anmeldung über Dolibarrs Modul *OAuth2-Token-Management*, danach IMAP mit XOAUTH2; das Token erneuert sich selbst
+- **Microsoft 365 über Microsoft Graph**: App-Registrierung mit Anwendungsrecht, per Exchange-RBAC auf **nur ein Postfach** beschränkt
 - **Microsoft 365 über IMAP mit OAuth2** (XOAUTH2, Client-Credentials)
 - **Jedes andere Postfach über IMAP** mit Benutzername und Passwort (SSL/TLS oder STARTTLS)
 - Eigener IMAP-Client, die `php-imap`-Erweiterung (ab PHP 8.4 nicht mehr enthalten) wird nicht benötigt
@@ -150,7 +151,7 @@ Getestet mit dem offiziellen **KoSIT-Validator** (XRechnung 3.0.2) – siehe [Te
 Erreichbar über *Start → Einstellungen → Module → E-Rechnung* (Zahnrad), nicht über das Seitenmenü.
 
 **Reiter „Postfach“**
-- Verbindungsart: Microsoft Graph, IMAP mit OAuth2 oder IMAP mit Passwort
+- Verbindungsart: Microsoft 365 – Anmeldung als Benutzer, Microsoft Graph, IMAP mit OAuth2 oder IMAP mit Passwort
 - Postfach-Adresse, Verzeichnis-ID, Anwendungs-ID, geheimer Clientschlüssel (bzw. IMAP-Server, Port, Anmeldename, Passwort)
 - Ordner im Postfach (leer = Posteingang, Unterordner mit `/`) und Papierkorb-Ordner
 
@@ -170,7 +171,16 @@ Erreichbar über *Start → Einstellungen → Module → E-Rechnung* (Zahnrad), 
 
 ## Microsoft 365 einrichten
 
-### Variante A: Microsoft Graph (empfohlen)
+### Variante 0: Anmeldung als Benutzer (ohne Administrator)
+Für alle, die keine Exchange-Administratorrechte haben. Dolibarr liest das Postfach mit den Rechten des angemeldeten Benutzers.
+1. **Entra ID → App-Registrierungen → Neue Registrierung**, nur dieses Verzeichnis, Umleitungs-URI Plattform **Web**: `https://<eure-dolibarr-adresse>/core/modules/oauth/microsoft3_oauthcallback.php`
+2. **API-Berechtigungen → Microsoft Graph → Delegierte Berechtigungen**: `offline_access`, `IMAP.AccessAsUser.All` und für den Mailversand `SMTP.Send`
+3. Geheimen Clientschlüssel anlegen, den *Wert* notieren
+4. In Dolibarr das Modul **OAuth2-Token-Management** aktivieren, Dienst **Microsoft Exchange Online [SMTP/IMAP]** mit ID, Secret, Tenant und den drei Rechten anlegen, unter **Token generieren** anmelden
+5. Im Reiter *Postfach* die Verbindungsart *Microsoft 365 – Anmeldung als Benutzer* und den Dienst wählen
+6. Ein **freigegebenes Postfach** (z. B. `rechnung@`) geht auch: dem angemeldeten Benutzer im Exchange Admin Center *Vollzugriff* darauf geben und die Adresse des freigegebenen Postfachs eintragen. Fehler „User is authenticated but not connected“ heißt: dieser Vollzugriff fehlt
+
+### Variante A: Microsoft Graph
 1. **Entra ID → App-Registrierungen → Neue Registrierung**, Name z. B. `Dolibarr E-Rechnung`, nur dieses Verzeichnis
 2. Verzeichnis-ID (Tenant) und Anwendungs-ID (Client) notieren
 3. **Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel**, den *Wert* notieren (Ablaufdatum merken!)
@@ -242,6 +252,10 @@ java -jar validator-standalone.jar -s scenarios.xml -r <xrechnung-konfiguration>
 Die Tests brauchen kein Dolibarr. Der Ordner `tests/` ist nicht im Release-ZIP enthalten.
 
 ## Changelog
+
+### v0.4.2
+- **Neu: Microsoft 365 – Anmeldung als Benutzer.** Abruf per IMAP mit der Microsoft-Anmeldung aus Dolibarrs Modul *OAuth2-Token-Management* (Dienst *Microsoft Exchange Online [SMTP/IMAP]*). Kein Administrator, keine PowerShell; freigegebene Postfächer über Vollzugriff. Das Token wird automatisch erneuert, eine abgelaufene Anmeldung wird klar gemeldet
+- Dieselbe Anmeldung kann Dolibarr auch für den Mailversand über Microsoft 365 nutzen
 
 ### v0.4.1
 - **ZUGFeRD ist ab Werk der Standard** für Kunden ohne eigene Angabe (bisher: keine E-Rechnung). Neu angelegte Kunden bekommen damit automatisch ZUGFeRD; abweichend pro Kunde oder im Reiter *Ausgang* einstellbar. Bereits gespeicherte Einstellungen bleiben unverändert
