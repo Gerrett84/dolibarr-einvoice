@@ -352,6 +352,21 @@ class EInvoiceInbox
 	}
 
 	/**
+	 * Neutralise markup in texts taken from a received invoice: "<img" becomes "< img",
+	 * which no browser reads as a tag. "< 5 mm" and line breaks stay as they are.
+	 *
+	 * @param mixed $v String or (nested) array of values
+	 * @return mixed
+	 */
+	public static function plainText($v)
+	{
+		if (is_array($v)) {
+			return array_map(array(__CLASS__, 'plainText'), $v);
+		}
+		return is_string($v) ? preg_replace('/<(?=[A-Za-z\/!?])/', '< ', $v) : $v;
+	}
+
+	/**
 	 * Create a new supplier (third party) and link this entry to it.
 	 *
 	 * @param array<string,string> $d    Data (keys as in getSellerDetails())
@@ -364,6 +379,7 @@ class EInvoiceInbox
 		require_once DOL_DOCUMENT_ROOT.'/societe/class/companybankaccount.class.php';
 		require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
 
+		$d = self::plainText($d);
 		if (trim($d['name']) === '') {
 			$this->error = einvoice_t('EInvoiceErrNameMissing', 'Name missing');
 			return -1;
@@ -665,6 +681,8 @@ class EInvoiceInbox
 			$this->error = $d ? $d['error'] : einvoice_t('EInvoiceErrNoXml', 'No invoice data (XML) found');
 			return -1;
 		}
+		// Texts from the sender end up in fields Dolibarr may show as HTML
+		$d = self::plainText($d);
 		if ($this->currency && $this->currency !== $conf->currency) {
 			$this->error = $langs->trans('EInvoiceForeignCurrency', $this->currency);
 			return -1;
@@ -684,7 +702,7 @@ class EInvoiceInbox
 		$this->db->begin();
 		$fac = new FactureFournisseur($this->db);
 		$fac->socid = (int) $this->fk_soc;
-		$fac->ref_supplier = (string) $this->invoice_ref;
+		$fac->ref_supplier = self::plainText((string) $this->invoice_ref);
 		$fac->type = $credit ? FactureFournisseur::TYPE_CREDIT_NOTE : ($this->isDeposit() ? FactureFournisseur::TYPE_DEPOSIT : FactureFournisseur::TYPE_STANDARD);
 		if ($credit && $sourceId > 0) {
 			$fac->fk_facture_source = (int) $sourceId;
@@ -700,7 +718,7 @@ class EInvoiceInbox
 				$fac->mode_reglement_id = $modeId;
 			}
 		}
-		$note = array($langs->trans('EInvoiceNoteFrom', $this->id, $this->filename));
+		$note = array($langs->trans('EInvoiceNoteFrom', $this->id, self::plainText((string) $this->filename)));
 		foreach (array('order_ref' => 'EInvoiceOrderRef', 'contract_ref' => 'EInvoiceContractRef', 'billing_ref' => 'EInvoiceBillingRef') as $k => $lbl) {
 			if ($d[$k] !== '') {
 				$note[] = $langs->transnoentities($lbl).': '.$d[$k];
