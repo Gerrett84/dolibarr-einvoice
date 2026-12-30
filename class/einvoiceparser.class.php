@@ -23,6 +23,9 @@ require_once __DIR__.'/../lib/einvoice.lib.php';
 
 class EInvoiceParser
 {
+	/** Max. size of one inflated PDF stream in bytes */
+	const MAX_INFLATE = 52428800;
+
 	const NS_CII_RSM = 'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100';
 	const NS_CII_RAM = 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100';
 	const NS_CII_UDT = 'urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100';
@@ -180,12 +183,12 @@ class EInvoiceParser
 			}
 
 			if (preg_match('/\/Filter\s*\[?\s*\/FlateDecode/', $dict)) {
-				$decoded = @gzuncompress($data);
+				$decoded = @gzuncompress($data, self::MAX_INFLATE);
 				if ($decoded === false) {
-					$decoded = @gzinflate($data);
+					$decoded = @gzinflate($data, self::MAX_INFLATE);
 				}
 				if ($decoded === false && function_exists('zlib_decode')) {
-					$decoded = @zlib_decode($data);
+					$decoded = @zlib_decode($data, self::MAX_INFLATE);
 				}
 				if ($decoded === false) {
 					$decoded = self::inflateTolerant($data);
@@ -208,7 +211,7 @@ class EInvoiceParser
 	 * @param int    $max  Max. output size
 	 * @return string|false
 	 */
-	public static function inflateTolerant($data, $max = 52428800)
+	public static function inflateTolerant($data, $max = self::MAX_INFLATE)
 	{
 		if (!function_exists('inflate_init')) {
 			return false;
@@ -220,7 +223,7 @@ class EInvoiceParser
 			}
 			$out = '';
 			$ok = true;
-			foreach (str_split($data, 65536) as $chunk) {
+			foreach (str_split($data, 4096) as $chunk) {
 				$part = @inflate_add($ctx, $chunk, ZLIB_SYNC_FLUSH);
 				if ($part === false) {
 					$ok = false;
@@ -265,6 +268,11 @@ class EInvoiceParser
 		}
 		libxml_clear_errors();
 		libxml_use_internal_errors($prev);
+		// The text check above can be passed by a long comment or another encoding
+		if ($dom->doctype !== null) {
+			$error = einvoice_t('EInvoiceErrDoctype', 'XML with DOCTYPE is not accepted (security)');
+			return null;
+		}
 		return $dom;
 	}
 

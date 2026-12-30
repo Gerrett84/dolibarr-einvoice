@@ -1,0 +1,2 @@
+# Not for the web: only included by PHP or used on the command line
+Require all denied
