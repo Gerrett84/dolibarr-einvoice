@@ -507,6 +507,14 @@ class EInvoiceExport
 			}
 		}
 
+		// Already paid (BT-113): the XML of a file created after the payment says the same as
+		// the PDF page. Credit notes and down payments applied as payment count as well.
+		$prepaid = 0.0;
+		if ($sign > 0 && $gross > 0) {
+			$paid = (float) $f->getSommePaiement() + (float) $f->getSumCreditNotesUsed() + (float) $f->getSumDepositsUsed();
+			$prepaid = round(max(0, min($paid, $gross)), 2);
+		}
+
 		$data = array(
 			'profile' => $profile,
 			'type_code' => $type,
@@ -529,7 +537,7 @@ class EInvoiceExport
 			'lines' => $lines,
 			'vat' => $vat,
 			'totals' => array('line_total' => round($sumLines, 2), 'tax_basis' => round($sumLines, 2), 'tax_total' => $tax,
-				'grand_total' => $gross, 'prepaid' => 0, 'due' => $gross),
+				'grand_total' => $gross, 'prepaid' => $prepaid, 'due' => round($gross - $prepaid, 2)),
 		);
 		return array('data' => $data, 'errors' => array_values(array_unique($err)), 'warnings' => $warn);
 	}
