@@ -1,6 +1,6 @@
 # Dolibarr E-Rechnung (einvoice)
 
-**Version 0.4.3** | Eingehende E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) automatisch aus dem Postfach holen, prüfen und als Lieferantenrechnung übernehmen – und für eigene Kundenrechnungen XRechnung oder ZUGFeRD erzeugen
+**Version 0.4.4** | Eingehende E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) automatisch aus dem Postfach holen, prüfen und als Lieferantenrechnung übernehmen – und für eigene Kundenrechnungen XRechnung oder ZUGFeRD erzeugen
 
 [![Dolibarr](https://img.shields.io/badge/Dolibarr-18.0%2B-blue.svg)](https://www.dolibarr.org)
 [![License](https://img.shields.io/badge/license-GPL--3.0-green.svg)](LICENSE)
